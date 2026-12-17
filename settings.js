@@ -1,0 +1,285 @@
+(() => {
+  const key = "bycs.settings.v1";
+  const categories = ["Darstellung","Bedienung","Seitenleiste","Persönliche VIPs","Konto","Verfügbarkeit","Mitteilungen","Sitzungen","Sicherheit","Anrufe","Hilfe"];
+  const options = {
+    theme:["Farbschema", {system:"Wie das Gerät",light:"Tageslicht",dark:"Mitternacht",ocean:"Ozean",rose:"Rosé"}],
+    size:["Schriftgröße", {normal:"Standard",large:"Groß",xl:"Sehr groß"}],
+    layout:["Nachrichtenlayout", {bubbles:"Sprechblasen",list:"Listenansicht"}],
+    chats:["Chattypen anzeigen", {all:"Alle Chats",direct:"Direktnachrichten",groups:"Gruppen"}],
+    density:["Chatabstände", {normal:"Standard",compact:"Kompakt"}],
+    wallpaper:["Chathintergrund", {pattern:"Muster",plain:"Einfarbig"}],
+    glass:["Glaslinse", {on:"Mit Federphysik",off:"Ruhig"}],
+    preview:["Textvorschau in der Chatliste", {on:"Anzeigen",off:"Ausblenden"}],
+    enter:["Eingabetaste", {newline:"Zeilenumbruch",send:"Nachricht senden"}],
+    receipt:["Lesebestätigungen senden", {public:"Für andere sichtbar",private:"Privater Lesestatus"}],
+    badge:["Zähler am App-Symbol", {on:"Anzeigen",off:"Ausblenden"}]
+  };
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  const prefs = {};
+  for (const [id,[,choices]] of Object.entries(options)) {
+    prefs[id] = Object.hasOwn(choices,saved[id]) ? saved[id] : Object.keys(choices)[0];
+  }
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  function apply() {
+    Object.assign(document.documentElement.dataset,prefs);
+    document.documentElement.dataset.palette = prefs.theme === "system" ? dark.matches ? "dark" : "light" : prefs.theme;
+    window.dispatchEvent(new Event("bycs-preferences"));
+  }
+  dark.addEventListener("change",apply);
+  apply();
+  const dialog = document.createElement("dialog");
+  dialog.id = "settings";
+  dialog.setAttribute("aria-labelledby","settings-title");
+  dialog.innerHTML = '<header><h2 id="settings-title">Einstellungen</h2><button aria-label="Schließen" autofocus>×</button></header><div class="settings-layout"><nav aria-label="Einstellungsbereiche"></nav><section id="settings-pane" aria-live="polite"></section></div>';
+  document.body.append(dialog);
+  const pane = dialog.querySelector("section");
+  const nav = dialog.querySelector("nav");
+  let category = categories[0];
+  function element(tag,text) {
+    const item = document.createElement(tag);
+    item.textContent = text;
+    return item;
+  }
+  function link(label,url) {
+    const a = element("a",label);
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    return a;
+  }
+  function preference(id) {
+    const [label,choices] = options[id];
+    const row = element("label",label);
+    const select = document.createElement("select");
+    for (const [value,name] of Object.entries(choices)) select.add(new Option(name,value));
+    select.value = prefs[id];
+    select.onchange = () => {
+      prefs[id] = select.value;
+      apply();
+      try { localStorage.setItem(key,JSON.stringify(prefs)); }
+      catch { pane.append(element("p","Diese Einstellung gilt nur für die aktuelle Sitzung.")); }
+    };
+    row.append(select);
+    return row;
+  }
+  const accountActions = document.querySelector("aside footer");
+  accountActions.className = "account-actions";
+  dialog.append(accountActions);
+  function show() {
+    for (const b of nav.children) b.setAttribute("aria-current",String(b.textContent === category));
+    pane.replaceChildren(element("h3",category));
+    const section = element("div","");
+    pane.append(section);
+    if (category === "Darstellung" || category === "Bedienung" || category === "Seitenleiste") {
+      section.append(element("small","Auf diesem Gerät"));
+      const ids = category === "Darstellung" ? ["theme","size","layout","density","wallpaper","glass"] : category === "Seitenleiste" ? ["preview","chats"] : ["enter","receipt","badge"];
+      section.append(...ids.map(preference));
+      if (category === "Bedienung") section.append(element("p","Shift + Enter fügt einen Zeilenumbruch ein. Strg/⌘ + K öffnet die Chatsuche. Escape schließt die Einstellungen."));
+    } else if (category === "Anrufe") {
+      section.append(element("p","Anrufe laufen im offiziellen Messenger. Dort lassen sich Mikrofon, Kamera und Audiogeräte für Anrufe verwalten."));
+    } else if (category === "Hilfe") {
+      section.append(link("Anleitungen zum Messenger","https://www.bycs.de/themenkomplex/messenger/einstellungen/index.html"),
+        link("Häufige Fragen","https://www.bycs.de/hilfe-und-tutorials/messenger/faq-zum-messenger/index.html"),
+        link("Datenschutz","https://www.bycs.de/rechtliche-dokumente/messenger/datenschutz/index.html"),
+        link("Impressum","https://www.bycs.de/impressum/index.html"));
+    } else {
+      section.append(element("p","Für Kontoeinstellungen ist eine verifizierte Live-Sitzung erforderlich."));
+      window.dispatchEvent(new CustomEvent("bycs-settings-page",{detail:{category,section}}));
+    }
+    pane.append(link("Alle Einstellungen im offiziellen ByCS-Messenger ↗","https://messenger.bycs.de/#/settings"));
+  }
+  for (const name of categories) {
+    const b = element("button",name);
+    b.onclick = () => { category = name; show(); };
+    nav.append(b);
+  }
+  document.getElementById("open-settings").onclick = () => { show(); dialog.showModal(); };
+  dialog.querySelector("header button").onclick = () => dialog.close();
+  document.addEventListener("keydown",event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (dialog.open) dialog.close();
+      document.body.classList.remove("open");
+      document.getElementById("search").focus();
+    }
+  });
+  dialog.onclose = () => { pane.replaceChildren(); window.dispatchEvent(new Event("bycs-preferences")); };
+  document.getElementById("draft").addEventListener("keydown",event => {
+    if (prefs.enter === "send" && event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+      event.preventDefault();
+      if (!document.getElementById("send").disabled) event.target.form.requestSubmit();
+    }
+  });
+})();
+
+// Keep gestures on the list because sync replaces individual room buttons.
+(() => {
+  const list = document.getElementById("rooms");
+  const entries = new WeakMap();
+  const menu = document.createElement("div");
+  menu.className = "chat-menu";
+  menu.hidden = true;
+  menu.setAttribute("role","menu");
+  menu.setAttribute("aria-label","Chataktionen");
+  const action = document.createElement("button");
+  action.setAttribute("role","menuitem");
+  menu.append(action);
+  document.body.append(menu);
+  let current, hold, timer, suppressClick = false;
+
+  function pins(key) {
+    try {
+      const ids = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(ids) ? ids : [];
+    } catch { return []; }
+  }
+  function cancelHold() { clearTimeout(timer); hold = null; }
+  function close(restore = false) {
+    const entry = current;
+    current = null;
+    menu.hidden = true;
+    if (restore && entry) {
+      [...list.querySelectorAll(".room")].find(b => entries.get(b)?.id === entry.id)?.focus();
+    }
+  }
+  function open(entry,x,y) {
+    cancelHold();
+    current = entry;
+    action.textContent = pins(entry.key).includes(entry.id) ? "Anheftung lösen" : "Chat anheften";
+    menu.hidden = false;
+    menu.style.left = Math.max(6,Math.min(x,innerWidth-menu.offsetWidth-6))+"px";
+    menu.style.top = Math.max(6,Math.min(y,innerHeight-menu.offsetHeight-6))+"px";
+    action.focus({preventScroll:true});
+  }
+  action.onclick = () => {
+    if (!current) return;
+    const {id,key,refresh} = current;
+    const ids = pins(key);
+    try { localStorage.setItem(key,JSON.stringify(ids.includes(id) ? ids.filter(item => item !== id) : [...ids,id])); }
+    catch { action.textContent = "Speichern fehlgeschlagen"; return; }
+    refresh();
+    close(true);
+  };
+  list.addEventListener("contextmenu",event => {
+    const button = event.target.closest(".room");
+    if (!button) return;
+    event.preventDefault();
+    const box = button.getBoundingClientRect();
+    open(entries.get(button),event.clientX || box.left+12,event.clientY || box.bottom);
+  });
+  list.addEventListener("keydown",event => {
+    const button = event.target.closest(".room");
+    if (button && (event.key === "ContextMenu" || event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      const box = button.getBoundingClientRect();
+      open(entries.get(button),box.left+12,box.bottom);
+    }
+  });
+  list.addEventListener("pointerdown",event => {
+    cancelHold();
+    suppressClick = false;
+    const entry = entries.get(event.target.closest(".room"));
+    if (!entry || !event.isPrimary || event.button !== 0 || event.pointerType === "mouse") return;
+    hold = {id:event.pointerId,x:event.clientX,y:event.clientY};
+    timer = setTimeout(() => { suppressClick = true; open(entry,hold.x,hold.y); },520);
+  });
+  document.addEventListener("pointermove",e => {
+    if (hold?.id === e.pointerId && Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9) cancelHold();
+  });
+  for (const type of ["pointerup","pointercancel"]) document.addEventListener(type,cancelHold);
+  list.addEventListener("scroll",() => {cancelHold(); close();});
+  list.addEventListener("click",e => {
+    if (suppressClick || current) {e.preventDefault(); e.stopImmediatePropagation(); suppressClick = false;}
+  },true);
+  document.addEventListener("pointerdown",e => { if (!menu.contains(e.target)) close(); },true);
+  document.addEventListener("keydown",e => {
+    if (current && e.key === "Escape") {e.preventDefault(); close(true);}
+    else if (current && e.key === "Tab") close(true);
+  });
+  window.addEventListener("blur",() => {cancelHold(); close();});
+  window.appendChatRow = function(list,button,scope,id,label,refresh) {
+    const key = "bycs.pins."+scope;
+    const pinned = pins(key).includes(id);
+    entries.set(button,{id,key,refresh});
+    button.setAttribute("aria-haspopup","menu");
+    button.title = "Chataktionen per Rechtsklick oder langem Drücken";
+    if (pinned) {
+      const mark = document.createElement("small");
+      mark.className = "pinned-label";
+      mark.textContent = "Angeheftet";
+      button.append(mark);
+    }
+    const row = document.createElement("div");
+    row.className = "chat-item";
+    row.dataset.pinned = String(pinned);
+    row.append(button);
+    list.insertBefore(row,pinned ? list.querySelector('[data-pinned="false"]') : null);
+  };
+})();
+// VIP assignments stay in this browser, scoped to the current account.
+window.createVipPreferences = function(getScope,getPeople,refresh) {
+  const colors = {violet:"Violett",blue:"Blau",pink:"Pink",amber:"Bernstein",teal:"Türkis"};
+  let scope, entries = new Map();
+  function load() {
+    const next = getScope();
+    if (scope === next) return;
+    scope = next;
+    try { entries = new Map(JSON.parse(localStorage.getItem("bycs.vips."+scope)) || []); }
+    catch { entries = new Map(); }
+  }
+  window.addEventListener("bycs-settings-page",({detail:{category,section}}) => {
+    if (category !== "Persönliche VIPs" || !getScope()) return;
+    load();
+    section.replaceChildren();
+    const hint = document.createElement("p");
+    hint.textContent = "Diese Markierungen siehst nur du auf diesem Gerät.";
+    section.append(hint);
+    function field(name,tag) {
+      const row = document.createElement("label");
+      row.textContent = name;
+      const control = document.createElement(tag);
+      row.append(control); section.append(row);
+      return control;
+    }
+    const people = new Map(getPeople());
+    for (const [id,vip] of entries) if (!people.has(id)) people.set(id,vip.name || id);
+    if (!people.size) {hint.textContent = "Noch keine Personen in deinen Chats."; return;}
+    const person = field("Person","select");
+    for (const [id,name] of [...people].sort((a,b)=>a[1].localeCompare(b[1],"de"))) {
+      person.add(new Option(name === id ? name : name+" · "+id,id));
+    }
+    const color = field("Namensfarbe","select");
+    for (const [value,name] of Object.entries(colors)) color.add(new Option(name,value));
+    const tag = field("Nametag (optional)","input");
+    tag.maxLength = 32; tag.placeholder = "z. B. Freunde";
+    const save = document.createElement("button"), remove = document.createElement("button"), status = document.createElement("p");
+    save.textContent = "VIP speichern"; remove.textContent = "VIP entfernen"; status.setAttribute("role","status");
+    section.append(save,remove,status);
+    function select() {
+      const vip = entries.get(person.value);
+      color.value = vip?.color || "violet"; tag.value = vip?.tag || "";
+      remove.disabled = !vip; status.textContent = "";
+    }
+    function update(value) {
+      const next = new Map(entries);
+      if (value) next.set(person.value,value); else next.delete(person.value);
+      try {localStorage.setItem("bycs.vips."+scope,JSON.stringify([...next]));}
+      catch {status.textContent = "Speichern auf diesem Gerät fehlgeschlagen."; return;}
+      entries = next; refresh(); select();
+      status.textContent = value ? "VIP gespeichert." : "VIP entfernt.";
+    }
+    save.onclick = () => update({name:people.get(person.value),color:color.value,tag:tag.value.trim()});
+    remove.onclick = () => update(null);
+    person.onchange = select; select();
+  });
+  return function decorate(row,id) {
+    load();
+    const vip = entries.get(id);
+    if (!vip || !Object.hasOwn(colors,vip.color)) return false;
+    row.dataset.vip = vip.color;
+    if (vip.tag) {
+      const tag = document.createElement("span");
+      tag.className = "vip-tag"; tag.textContent = vip.tag; row.append(tag);
+    }
+    return true;
+  };
+};

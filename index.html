@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9effb">
+<title>custom bycs messanger client · Chats</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <aside>
+    <header class="brand"><span class="logo" aria-hidden="true"><svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 319.59 260.27">
+  <defs>
+    <style>
+      .logo .cls-1 {
+        fill: var(--brand-detail,#ef7531);
+      }
+
+      .logo .cls-2 {
+        fill: var(--brand-base,#274e80);
+      }
+    </style>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <g>
+      <path class="cls-1" d="M200.8,44.1l-22.49,5.7-54.2,123.97,139.75-35.06L319.59,14.03l-118.79,30.07Z"/>
+      <path class="cls-2" d="M194.13,34.09L52.84,69.84l71.26,103.92,54.2-123.97,22.49-5.7-6.67-10.01Z"/>
+      <path class="cls-2" d="M303.21,73.89v91.39c0,3.94-.51,7.85-1.52,11.65v.03l-.16,.57s-.02,.06-.03,.09l-.15,.52c-3.42,11.55-11.51,21.38-22.23,27.04-6.44,3.39-13.69,5.17-20.98,5.17h-25.98v35.6c0,5.94-3.61,11.33-8.99,13.41-1.68,.65-3.25,.92-4.69,.92-3.72,0-6.65-1.73-8.79-3-.32-.18-.63-.37-.94-.55-.71-.4-1.41-.81-2.12-1.22l-28.46-16.43-46.15-26.65c-2.36-1.36-5.05-2.08-7.77-2.08H45.07c-5.82,0-11.5-1.1-16.85-3.26-15.3-6.16-26-20.16-27.91-36.53-.2-1.79-.3-3.55-.3-5.27V45.08c0-1.66,.1-3.34,.28-5H.28s.04-.36,.04-.36C2.41,22.06,14.76,7.25,31.77,1.99c4.3-1.32,8.77-1.99,13.3-1.99h213.08c5.69,0,11.25,1.06,16.53,3.13,5.52,2.17,10.46,5.35,14.62,9.34l-13.48,3.42c-1.63-.99-3.36-1.84-5.16-2.55-3.99-1.57-8.19-2.37-12.51-2.37H45.07c-3.43,0-6.82,.51-10.07,1.51-12.8,3.96-22.11,15.06-23.77,28.31l-.03,.25c-.15,1.34-.24,2.71-.24,4.05v120.2c0,1.3,.08,2.66,.23,4.02,1.44,12.36,9.54,22.95,21.12,27.62,4.06,1.64,8.34,2.47,12.75,2.47H124.25c4.64,0,9.23,1.23,13.25,3.55l74.64,43.09c.67,.39,1.34,.78,2.02,1.16,.37,.21,.74,.43,1.11,.64,2.63,1.55,3.09,1.63,3.96,1.3,1.17-.44,1.98-1.76,1.98-3.19v-39.32c0-3.99,3.24-7.24,7.24-7.24h29.7c5.6,0,10.94-1.32,15.87-3.91,8.18-4.32,14.33-11.84,16.89-20.66,.03-.1,.06-.21,.09-.32,.83-2.99,1.25-6.09,1.25-9.21V98.41l10.96-24.52Z"/>
+    </g>
+  </g>
+</svg></span><div><strong>ByCS Messenger</strong><small>Lokale ByCS-Demo</small></div><button id="open-settings" type="button" aria-label="Einstellungen" aria-haspopup="dialog" title="Einstellungen">⚙</button></header>
+    <h1>Chats</h1>
+    <input id="search" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen">
+    <div class="chat-filters" role="group" aria-label="Chatfilter" data-filter="all"><i class="filter-thumb" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><button value="all" aria-pressed="true"><span>Alle</span></button><button value="unread" aria-pressed="false"><span>Ungelesen</span></button><button value="group" aria-pressed="false"><span>Gruppen</span></button></div>
+    <nav id="rooms" aria-label="Chats"></nav><footer><a href="live.html">Mit ByCS verbinden</a></footer>
+  </aside>
+  <section id="chat" aria-label="Geöffneter Chat">
+    <header class="bar"><button id="back" aria-label="Zur Chatliste">‹</button><span id="icon" class="avatar"></span><div><h2 id="name"></h2><small id="kind"></small></div></header>
+    <div id="thread" tabindex="0" aria-label="Nachrichtenverlauf"></div>
+    <form><textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …"></textarea><button id="send" aria-label="Nachricht senden">↑</button></form>
+  </section>
+</main>
+<script src="settings.js"></script><script src="chat-filters.js"></script>
+<script src="app.js"></script>
+</html>
