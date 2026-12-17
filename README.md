@@ -1,4 +1,4 @@
-# ein custom Bycs Messanger Client
+# custom Bycs Messanger Client
 
 Inoffizieller deutschsprachiger Webclient für das iPad (und ggf. Windows). Die Startseite öffnet den Live-Client mit dem Matrix-JavaScript-SDK und dessen Rust-Verschlüsselung.
 
