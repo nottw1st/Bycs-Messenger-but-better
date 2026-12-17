@@ -23,3 +23,9 @@ Localhost und GitHub Pages haben getrennte Browserspeicher. Beim ersten Anmelden
 Zur Gerätebestätigung mit einem bereits verifizierten Gerät die Zeichenfolge vergleichen. Der Client zeigt beigetretene Chats nach der Verifizierung an. Räume mit gesetzter Raum-PIN bleiben ausgeblendet. Das Senden ist auf verschlüsselte Räume mit Schreibberechtigung beschränkt.
 
 Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske wurden geprüft. Der Test der Rückkehr aus dem Login, des Gerätevergleichs und einer verschlüsselten Nachricht zwischen zwei Geräten steht aus.
+
+## Lizenz
+
+Der Quellcode steht unter der [GNU Affero General Public License v3.0](LICENSE).
+Die Glaslinse und ihre Gesten basieren auf [Untis-Pro](https://github.com/nottw1st/Untis-Pro/tree/9ad2f27).
+Für Abhängigkeiten gelten deren jeweilige Lizenzen. Das ByCS-Logo und die daraus abgeleiteten App-Icons unterliegen den Rechten ihrer jeweiligen Rechteinhaber.
