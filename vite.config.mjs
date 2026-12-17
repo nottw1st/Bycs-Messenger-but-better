@@ -2,13 +2,13 @@ import { defineConfig } from "vite";
 import { createHash } from "node:crypto";
 import { copyFileSync, readFileSync } from "node:fs";
 
-const standaloneScripts = ["app.js", "chat-filters.js", "settings.js"];
+const standaloneScripts = ["chat-filters.js", "settings.js"];
 
 export default defineConfig({
   base: "./",
-  build: { rollupOptions: { input: { demo: "index.html", live: "live.html" } } },
+  build: { rollupOptions: { input: { client: "index.html", legacy: "live.html" } } },
   plugins: [{
-    name: "standalone-demo",
+    name: "standalone-scripts",
     apply: "build",
     transformIndexHtml(html) {
       for (const file of standaloneScripts) {
