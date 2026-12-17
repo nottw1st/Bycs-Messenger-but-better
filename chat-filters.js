@@ -360,7 +360,7 @@ const canvas = rail.querySelector("canvas");
 const buttons = new Map([...rail.querySelectorAll("button")].map(b => [b.value,b]));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const flat = matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
-let glass, optics, drag, lastPose, skipClick, segments;
+let glass, useOptics, optics, drag, lastPose, skipClick, segments;
 let leftLimit, rightLimit;
 let selected = rail.dataset.filter;
 const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
@@ -399,11 +399,15 @@ function measure() {
     else optics?.paint(lastPose,drag.moved && !reduceMotion.matches);
 }
 function configure() {
-    const enabled = document.documentElement.dataset.glass !== "off" && !flat.matches;
-    if (enabled !== glass) {
-        glass = enabled;
+    const {palette, glass: preference} = document.documentElement.dataset;
+    glass = preference !== "off" && !flat.matches;
+    // Keep dark glass out of the WebGL compositor. Some browser surfaces
+    // composite the transparent canvas as a white rectangle.
+    const enabled = glass && palette !== "dark";
+    if (enabled !== useOptics) {
+        useOptics = enabled;
         optics?.dispose();
-        optics = glass ? createWaterLens(canvas) : undefined;
+        optics = enabled ? createWaterLens(canvas) : undefined;
         rail.toggleAttribute("data-optics",Boolean(optics));
     }
     measure();
@@ -416,7 +420,7 @@ function onSelect(tab) {
     rail.dispatchEvent(new Event("change"));
 }
 canvas.addEventListener("webglcontextlost",event=>{event.preventDefault(); optics=undefined; rail.removeAttribute("data-optics");});
-canvas.addEventListener("webglcontextrestored",()=>{glass=undefined;configure();});
+canvas.addEventListener("webglcontextrestored",()=>{useOptics=undefined;configure();});
 configure();
 const observer = new ResizeObserver(measure);
 observer.observe(rail);
