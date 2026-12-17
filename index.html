@@ -37,11 +37,10 @@
     <input id="search" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen">
     <div class="chat-filters" role="group" aria-label="Chatfilter" data-filter="all"><i class="filter-thumb" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><button value="all" aria-pressed="true"><span>Alle</span></button><button value="unread" aria-pressed="false"><span>Ungelesen</span></button><button value="group" aria-pressed="false"><span>Gruppen</span></button></div>
     <nav id="rooms" aria-label="Chats"></nav>
-    <footer>    <p id="status" role="status">Für den Live-Modus diese Seite über den Projekt-Webserver öffnen.</p>
-
-    <button id="verify" hidden>Mit anderem Gerät verifizieren</button>
-    <button id="logout" hidden>Abmelden</button>
-</footer>
+    <footer>
+      <p id="status" role="status"></p>
+      <button id="logout" hidden>Abmelden</button>
+    </footer>
   </aside>
   <section id="chat" aria-label="Live-Chat">
     <header class="bar"><button id="back" aria-label="Zur Chatliste">‹</button><span id="icon" class="avatar" hidden></span><h2 id="name">Chat auswählen</h2></header>
@@ -49,6 +48,13 @@
     <form><textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea><button id="send" disabled aria-label="Nachricht senden">↑</button></form>
   </section>
 </main>
+<div id="connection-prompt" hidden>
+  <section class="connection-card" aria-labelledby="connection-title">
+    <h2 id="connection-title"></h2>
+    <p id="connection-note" role="status"></p>
+    <button id="verify" hidden>Mit anderem Gerät verifizieren</button>
+  </section>
+</div>
 <script src="settings.js"></script><script src="chat-filters.js"></script>
 <dialog id="compare"><p>Stimmt die Reihenfolge auf beiden Geräten überein?</p><p id="symbols"></p><button id="yes">Stimmt überein</button><button id="no">Stimmt nicht überein</button></dialog>
 <script type="module" src="./live.js"></script>

@@ -7,7 +7,14 @@ const $ = id => document.getElementById(id);
 const status = message => {
   $("status").textContent = message;
   if (!$("login-prompt").hidden) $("login-note").textContent = message;
+  if (!$("connection-prompt").hidden) $("connection-note").textContent = message;
 };
+function showConnection(title,message,verify = false) {
+  $("connection-title").textContent = title;
+  $("verify").hidden = !verify;
+  $("connection-prompt").hidden = false;
+  status(message);
+}
 const sessionKey = "custom-bycs.session";
 const rememberedSessionKey = sessionKey + new URL(".",location.href).pathname;
 const rememberChoiceKey = "custom-bycs.remember";
@@ -216,8 +223,12 @@ document.querySelector("form").onsubmit = async e => {
 async function checkDevice() {
   const trust = await client.getCrypto().getDeviceVerificationStatus(client.getUserId(),client.getDeviceId());
   trusted = trust?.crossSigningVerified === true;
-  $("verify").hidden = trusted;
-  status(trusted ? "Verbunden" : "Bestätige dieses Gerät mit einer verifizierten ByCS-Sitzung.");
+  if (trusted) {
+    $("connection-prompt").hidden = true;
+    status("Verbunden");
+  } else {
+    showConnection("Zugriff bestätigen","Bestätige dieses Gerät mit einer verifizierten ByCS-Sitzung.",true);
+  }
   render();
 }
 action($("verify"), async () => {
@@ -254,6 +265,7 @@ async function start() {
   let auth = readSession(sessionStorage.getItem(sessionKey)) || readRememberedSession();
   const remember = sessionStorage.getItem(rememberChoiceKey) !== "false";
   if (params.has("loginToken")) {
+    showConnection("Chats werden geladen","Die ByCS-Anmeldung wird abgeschlossen …");
     const nonce = sessionStorage.getItem("custom-bycs.login");
     sessionStorage.removeItem("custom-bycs.login");
     if (!nonce || params.get("state") !== nonce) throw new Error("Anmeldung erneut starten.");
@@ -262,6 +274,7 @@ async function start() {
   }
   const saved = saveSession(auth,remember);
   if (!await lockDevice(auth.deviceId)) {
+    $("connection-prompt").hidden = true;
     $("login-prompt").hidden = false;
     $("login").textContent = "Sitzung erneut öffnen";
     $("login").onclick = () => location.reload();
@@ -275,7 +288,7 @@ async function start() {
   }
   client = createClient({baseUrl:server,...auth,verificationMethods:["m.sas.v1"]});
   $("logout").hidden = false;
-  status("Verschlüsselung und Chats werden geladen …");
+  showConnection("Chats werden geladen","Die verschlüsselte ByCS-Sitzung wird geöffnet …");
   await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});
   let scheduled = false;
   function refresh() {
@@ -290,7 +303,7 @@ async function start() {
       forgetSession();
       releaseDeviceLock?.();
       $("logout").hidden = true;
-      $("verify").hidden = true;
+      $("connection-prompt").hidden = true;
       $("login-prompt").hidden = false;
       status("ByCS hat diese Sitzung beendet. Melde dich erneut an.");
       render();
@@ -318,6 +331,7 @@ window.addEventListener("bycs-preferences",() => { if (trusted) render(); });
 start().catch(() => {
   client?.stopClient();
   releaseDeviceLock?.();
+  $("connection-prompt").hidden = true;
   $("login-prompt").hidden = false;
   status("Verbindung fehlgeschlagen. Prüfe den Webzugang und lade die Seite erneut.");
 });

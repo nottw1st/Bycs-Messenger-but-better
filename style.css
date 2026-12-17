@@ -259,6 +259,10 @@ html[data-palette] .brand .logo { background:none;box-shadow:none }
 [data-palette=rose] { --brand-detail:#e0a1ae; --brand-base:#804664 }
 #login-prompt { margin:20px 0 0;padding:16px;border:1px solid #87998d55;border-radius:16px }
 #login-prompt p {margin:8px 0 14px}
+#connection-prompt:not([hidden]) { position:fixed; inset:0; z-index:12; display:grid; place-items:center; padding:16px; pointer-events:none }
+.connection-card { width:min(100%,390px); padding:22px; border:1px solid #87998d66; border-radius:22px; background:var(--settings-bg,#f7faf8); box-shadow:0 12px 40px #11182733; pointer-events:auto }
+.connection-card p { margin:8px 0 0 }
+.connection-card button { margin-top:16px }
 .remember-login { display:flex; align-items:start; gap:8px; margin:0 0 14px; font-size:14px }
 .remember-login input { width:auto; flex:none; margin:4px 0 0 }
 .row[data-vip=violet] { --vip:#7241ae;--vip-dark:#d5b3ff }
