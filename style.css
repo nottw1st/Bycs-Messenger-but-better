@@ -138,7 +138,6 @@ form textarea { background:transparent; border:0; resize:none }
 .chat-filters button span { position:relative; z-index:2 }
 @media (prefers-reduced-motion:no-preference) {
   .chat-filters[data-dragging=true][data-optics] canvas { z-index:3 }
-  .chat-filters[data-dragging=true][data-optics] button span { opacity:0 }
 }
 @media (max-width:680px) { aside { padding-top:max(18px,env(safe-area-inset-top)) } }
 @media(max-height:520px) { aside { overflow:auto } #rooms { flex:none; overflow:visible } }

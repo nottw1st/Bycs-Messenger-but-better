@@ -113,12 +113,7 @@ void main() {
   float radius = min(u_lens.z, u_lens.w) * .5;
   float distanceToAxis = length(outward);
   float depth = radius - distanceToAxis;
-  vec2 flatUV = (point + center) / u_rail;
-  float flatInk = texture2D(u_labels, clamp(flatUV, 0., 1.)).a * u_held;
-  if (depth < -1.) {
-    gl_FragColor = vec4(vec3(u_tones.z), flatInk);
-    return;
-  }
+  if (depth < -1.) discard;
 
   // The curved rim increases the surface angle. Trace one ray through water (n ≈ 1.33).
   vec2 rimDirection = outward / max(distanceToAxis, .001);
@@ -164,11 +159,13 @@ void main() {
   material = mix(material, 1., crest * (.16 + .18 * side));
 
   float coverage = smoothstep(-.8, .65, depth);
-  float lettering = mix(flatInk, ink, coverage);
-  float reflectionAlpha = rimAlpha * coverage * (1. - lettering);
-  float alpha = lettering + reflectionAlpha;
-  float color = (lettering * u_tones.z + reflectionAlpha * material) / max(alpha, .0001);
-  gl_FragColor = vec4(vec3(color), alpha);
+  vec2 originalUV = (point + center) / u_rail;
+  float originalInk = texture2D(u_labels, clamp(originalUV, 0., 1.)).a * u_held;
+  float backing = originalInk + rimAlpha * (1. - originalInk);
+  float alpha = ink + backing * (1. - ink);
+  float color = ink * u_tones.z + (1. - ink) *
+    (originalInk * u_tones.x + (1. - originalInk) * rimAlpha * material);
+  gl_FragColor = vec4(vec3(color * coverage), alpha * coverage);
 }`;
 function compile(gl, type, source) {
     const shader = gl.createShader(type);
@@ -223,11 +220,11 @@ function createWaterLens(canvas) {
     const gl = canvas.getContext('webgl', {
         alpha: true,
         antialias: false,
-        premultipliedAlpha: false
+        premultipliedAlpha: true
     });
     const labels = document.createElement('canvas');
     const context = labels.getContext('2d');
-    if (!gl || !context) return undefined;
+    if (!gl?.getContextAttributes()?.alpha || !context) return undefined;
     const vertex = compile(gl, gl.VERTEX_SHADER, vertexShader);
     const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader);
     const program = gl.createProgram();
@@ -374,6 +371,11 @@ const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
     const pose = [left,y,width,h,lx,ly];
     lastPose = pose;
     Object.assign(thumb.style,{left:left+"px", top:y+"px", width:width+"px", height:h+"px"});
+    // Clip the compositor layer even when the browser renders its clear
+    // WebGL pixels as an opaque canvas background.
+    const clipX = left + margin;
+    const clipY = y + margin;
+    canvas.style.clipPath = `inset(${clipY}px calc(100% - ${clipX + width}px) calc(100% - ${clipY + h}px) ${clipX}px round ${Math.min(width,h) / 2}px)`;
     thumb.style.setProperty("--lens-light-x",lx+"%");
     thumb.style.setProperty("--lens-light-y",ly+"%");
     optics?.paint(pose,Boolean(drag?.moved) && !reduceMotion.matches);
