@@ -4,6 +4,10 @@ Inoffizieller deutschsprachiger Webclient für das iPad (und ggf. Windows). Die 
 
 ## Ausprobieren
 
+Der Client ist direkt im Browser über [GitHub Pages](https://nottw1st.github.io/Bycs-Messanger-but-better/) erreichbar.
+
+## Lokal starten
+
 Mit Node.js 24 im Projektordner:
 
 ```sh
