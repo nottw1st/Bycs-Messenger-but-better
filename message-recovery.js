@@ -6,10 +6,12 @@ export function createMessageRecovery(getClient,refresh) {
   const field = document.getElementById("recovery-key");
   const status = document.getElementById("recovery-status");
   const submit = document.getElementById("restore-messages");
-  let temporaryKey;
+  const temporaryKeys = new Map();
   const cryptoCallbacks = {
     async getSecretStorageKey({keys}) {
-      if (temporaryKey && Object.hasOwn(keys,temporaryKey[0])) return temporaryKey;
+      for (const id of Object.keys(keys)) {
+        if (temporaryKeys.has(id)) return [id,temporaryKeys.get(id)];
+      }
       return null;
     }
   };
@@ -21,29 +23,40 @@ export function createMessageRecovery(getClient,refresh) {
   }
   async function restore(client,passphrase) {
     const crypto = client.getCrypto();
-    const version = await crypto.getKeyBackupInfo();
-    const storedBackup = version && await client.secretStorage.isStored("m.megolm_backup.v1");
-    const storedDevice = await client.secretStorage.isStored("org.matrix.msc3814");
+    const [backupInfo,backupOptions,deviceOptions] = await Promise.allSettled([
+      crypto.getKeyBackupInfo(),
+      client.secretStorage.isStored("m.megolm_backup.v1"),
+      client.secretStorage.isStored("org.matrix.msc3814")
+    ]);
+    const version = backupInfo.value;
+    const storedBackup = backupOptions.value;
+    const storedDevice = deviceOptions.value;
     let restored = false;
-    let partial = false;
-    if (passphrase && (storedBackup || storedDevice)) {
-      const keyOptions = {...storedDevice,...storedBackup};
-      const defaultKey = await client.secretStorage.getDefaultKeyId();
-      const keyId = Object.hasOwn(keyOptions,defaultKey) ? defaultKey : Object.keys(keyOptions)[0];
-      const info = keyOptions[keyId];
-      const words = passphrase.trim().split(/\s+/).join(" ");
-      const key = info.passphrase
-        ? await deriveRecoveryKeyFromPassphrase(words,info.passphrase.salt,info.passphrase.iterations,info.passphrase.bits)
-        : decodeRecoveryKey(words);
-      if (!await client.secretStorage.checkKey(key,info)) throw new Error("WRONG_KEY");
-      temporaryKey = [keyId,key];
-    }
+    let partial = [backupInfo,backupOptions,deviceOptions].some(result => result.status === "rejected");
     try {
+      if (passphrase.trim()) {
+        const words = passphrase.trim().split(/\s+/).join(" ");
+        for (const [id,info] of Object.entries({...storedDevice,...storedBackup})) {
+          let key;
+          try {
+            key = info.passphrase
+              ? await deriveRecoveryKeyFromPassphrase(words,info.passphrase.salt,info.passphrase.iterations,info.passphrase.bits)
+              : decodeRecoveryKey(words);
+            if (await client.secretStorage.checkKey(key,info)) temporaryKeys.set(id,key);
+          } catch {
+            // A different stored key can still open the other backup.
+          } finally {
+            if (!temporaryKeys.has(id)) key?.fill(0);
+          }
+        }
+      }
       if (version) {
         try {
-          if (temporaryKey && storedBackup) await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+          if (storedBackup && Object.keys(storedBackup).some(id => temporaryKeys.has(id))) {
+            await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+          }
           if (passphrase && !storedBackup && version.auth_data?.private_key_salt) {
-            await crypto.restoreKeyBackupWithPassphrase(passphrase);
+            await crypto.restoreKeyBackupWithPassphrase(passphrase.trim());
           } else {
             await crypto.restoreKeyBackup();
           }
@@ -53,16 +66,20 @@ export function createMessageRecovery(getClient,refresh) {
       // Rust SDK read-only recovery of the existing ByCS backup device.
       // startDehydration would also replace the server-side device.
       const manager = crypto.dehydratedDeviceManager;
-      if (temporaryKey && storedDevice && manager?.rehydrateDeviceIfAvailable) {
-        try { restored = await manager.rehydrateDeviceIfAvailable() || restored; }
+      if (manager?.rehydrateDeviceIfAvailable) {
+        try {
+          const recoveredDevice = await manager.rehydrateDeviceIfAvailable();
+          partial ||= Boolean(storedDevice && !recoveredDevice);
+          restored ||= recoveredDevice;
+        }
         catch { partial = true; }
       }
-      if (!restored) throw new Error(version || storedDevice ? "NO_KEY" : "NO_BACKUP");
+      if (!restored) throw new Error(version || storedDevice || partial ? "NO_KEY" : "NO_BACKUP");
       await crypto.checkKeyBackupAndEnable().catch(() => {});
       return partial;
     } finally {
-      temporaryKey?.[1].fill(0);
-      temporaryKey = undefined;
+      for (const key of temporaryKeys.values()) key.fill(0);
+      temporaryKeys.clear();
     }
   }
   dialog.querySelector("form").onsubmit = async event => {
