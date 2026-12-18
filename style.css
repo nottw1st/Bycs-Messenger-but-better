@@ -191,7 +191,7 @@ footer :is(a,button),dialog button,#send,#back { transition:box-shadow .14s ease
 [data-palette=dark] :is(.summary small,small,#status,.meta,.ticks) { color:#c5c6cb }
 [data-palette=dark] .read { color:#72c6ff }
 [data-palette=dark] :is(.row,footer a,footer button) { color:#dadbe0 }
-[data-palette=dark] .chat-filters { --nav-frame-tone:15; --nav-rail-tone:26; --nav-ink-tone:246 }
+[data-palette=dark] .chat-filters { --nav-frame-tone:33; --nav-rail-tone:38; --nav-ink-tone:246 }
 [data-palette=dark] .chat-filters button { color:#eaf1ed }
 [data-palette=dark] #chat { background-image:none }
 @media(max-width:640px) {
