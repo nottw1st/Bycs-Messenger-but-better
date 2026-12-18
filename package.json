@@ -10,6 +10,7 @@
   "author": "",
   "type": "commonjs",
   "dependencies": {
+    "country-flag-emoji-polyfill": "0.1.8",
     "matrix-js-sdk": "^45.3.0",
     "qrcode": "^1.5.4",
     "vite": "^8.4.4"

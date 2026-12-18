@@ -3,6 +3,7 @@
   const categories = ["Darstellung","Bedienung","Seitenleiste","Persönliche VIPs","Konto","Verfügbarkeit","Mitteilungen","Sitzungen","Sicherheit","Anrufe","Hilfe"];
   const options = {
     theme:["Farbschema", {system:"Wie das Gerät",light:"Tageslicht",dark:"Mitternacht",ocean:"Ozean",rose:"Rosé"}],
+    chatcolor:["Nachrichtenfarben", {blue:"Blau",teal:"Türkis",violet:"Violett",rose:"Rosé",amber:"Bernstein",neutral:"Neutral"}],
     size:["Schriftgröße", {normal:"Standard",large:"Groß",xl:"Sehr groß"}],
     layout:["Nachrichtenlayout", {bubbles:"Sprechblasen",list:"Listenansicht"}],
     chats:["Chattypen anzeigen", {all:"Alle Chats",direct:"Direktnachrichten",groups:"Gruppen"}],
@@ -70,6 +71,12 @@
       try { localStorage.setItem(key,JSON.stringify(prefs)); }
       catch { pane.append(element("p","Diese Einstellung gilt nur für die aktuelle Sitzung.")); }
     };
+    if (id === "chatcolor") {
+      const preview = element("span","");
+      preview.className = "chat-color-preview";
+      preview.setAttribute("aria-hidden","true");
+      row.append(preview);
+    }
     row.append(select);
     return row;
   }
@@ -83,7 +90,7 @@
     pane.append(section);
     if (category === "Darstellung" || category === "Bedienung" || category === "Seitenleiste") {
       section.append(element("small","Auf diesem Gerät"));
-      const ids = category === "Darstellung" ? ["theme","size","layout","density","wallpaper","glass"] : category === "Seitenleiste" ? ["preview","chats"] : ["enter","receipt","badge"];
+      const ids = category === "Darstellung" ? ["theme","chatcolor","size","layout","density","wallpaper","glass"] : category === "Seitenleiste" ? ["preview","chats"] : ["enter","receipt","badge"];
       section.append(...ids.map(preference));
       if (category === "Bedienung") section.append(element("p","Shift + Enter fügt einen Zeilenumbruch ein. Strg/⌘ + K öffnet die Chatsuche. Escape schließt die Einstellungen."));
     } else if (category === "Anrufe") {
@@ -92,7 +99,8 @@
       section.append(link("Anleitungen zum Messenger","https://www.bycs.de/themenkomplex/messenger/einstellungen/index.html"),
         link("Häufige Fragen","https://www.bycs.de/hilfe-und-tutorials/messenger/faq-zum-messenger/index.html"),
         link("Datenschutz","https://www.bycs.de/rechtliche-dokumente/messenger/datenschutz/index.html"),
-        link("Impressum","https://www.bycs.de/impressum/index.html"));
+        link("Impressum","https://www.bycs.de/impressum/index.html"),
+        link("Flaggen-Emoji-Lizenz","https://github.com/talkjs/country-flag-emoji-polyfill/blob/master/LICENSE.md"));
     } else {
       section.append(element("p","Für Kontoeinstellungen ist eine verifizierte Live-Sitzung erforderlich."));
       window.dispatchEvent(new CustomEvent("bycs-settings-page",{detail:{category,section}}));
