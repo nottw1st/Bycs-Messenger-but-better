@@ -151,7 +151,8 @@ form textarea { background:transparent; border:0; resize:none }
   background:transparent;
   box-shadow:0 2px 6px rgb(0 0 0 / 5%);
 }
-.chat-filters button span { position:relative; z-index:2 }
+.chat-filters button span { display:inline-block; position:relative; z-index:2 }
+.chat-filters[data-refracting] button > :is(span,svg) { clip-path:var(--lens-label-clip) }
 @media (prefers-reduced-motion:no-preference) {
   .chat-filters[data-dragging=true][data-optics] canvas { z-index:3 }
 }

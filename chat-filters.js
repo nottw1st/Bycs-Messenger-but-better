@@ -353,9 +353,36 @@ const renderCanvas = document.createElement("canvas");
 const buttons = new Map([...rail.querySelectorAll("button")].map(b => [b.value,b]));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const flat = matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
+const canClipLabels = CSS.supports("clip-path", 'path(evenodd, "M0 0 H10 V10 Z")');
 let glass, useOptics, optics, drag, lastPose, skipClick, segments;
+let labelBoxes = [];
 let leftLimit, rightLimit;
 let selected = rail.dataset.filter;
+
+function paintOptics(pose,dragging) {
+    const refracting = Boolean(optics && dragging && canClipLabels && !reduceMotion.matches);
+    if (refracting) {
+        const [left,top,width,height] = pose;
+        const radius = Math.min(width,height) / 2;
+        const corner = `A${radius} ${radius} 0 0 1`;
+        for (const {label,box} of labelBoxes) {
+            const x = left - box.left, y = top - box.top;
+            const right = x + width, bottom = y + height;
+            // The outer rectangle keeps the normal label visible outside the lens.
+            const inside = [
+                `M${x+radius} ${y} H${right-radius} ${corner} ${right} ${y+radius}`,
+                `V${bottom-radius} ${corner} ${right-radius} ${bottom}`,
+                `H${x+radius} ${corner} ${x} ${bottom-radius}`,
+                `V${y+radius} ${corner} ${x+radius} ${y} Z`
+            ].join(" ");
+            const outside = `M-2 -2 H${box.width+2} V${box.height+2} H-2 Z`;
+            label.style.setProperty("--lens-label-clip",`path(evenodd, "${outside} ${inside}")`);
+        }
+    }
+    rail.toggleAttribute("data-refracting",refracting);
+    optics?.paint(pose,refracting);
+}
+
 const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
     // The iPad and desktop sidebars clip their contents. Keep the rendered
     // lens inside the padded viewport even when the spring overshoots.
@@ -371,7 +398,7 @@ const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
     canvas.style.clipPath = `inset(${clipY}px calc(100% - ${clipX + width}px) calc(100% - ${clipY + h}px) ${clipX}px round ${Math.min(width,h) / 2}px)`;
     thumb.style.setProperty("--lens-light-x",lx+"%");
     thumb.style.setProperty("--lens-light-y",ly+"%");
-    optics?.paint(pose,Boolean(drag?.moved) && !reduceMotion.matches);
+    paintOptics(pose,drag?.moved);
 });
 function position(s,pose,immediate=false) {
     const extra = glass ? 4 : 0;
@@ -381,15 +408,20 @@ function measure() {
     const box = rail.getBoundingClientRect();
     const clip = sidebar.getBoundingClientRect();
     const origin = box.left + rail.clientLeft;
+    const originTop = box.top + rail.clientTop;
     leftLimit = Math.max(-margin + 3, clip.left - origin + 5);
     rightLimit = Math.min(rail.clientWidth + margin - 3, clip.right - origin - 5);
     segments = [...buttons].map(([tab,b]) => {
         const rect = b.getBoundingClientRect();
-        return {tab,left:rect.left-box.left-rail.clientLeft,top:rect.top-box.top-rail.clientTop,width:rect.width,height:rect.height};
+        return {tab,left:rect.left-origin,top:rect.top-originTop,width:rect.width,height:rect.height};
+    });
+    labelBoxes = [...rail.querySelectorAll("button > :is(span,svg)")].map(label => {
+        const rect = label.getBoundingClientRect();
+        return {label,box:{left:rect.left-origin,top:rect.top-originTop,width:rect.width,height:rect.height}};
     });
     optics?.sync(rail,buttons.values());
     if (!drag || !lastPose) position(segments.find(s=>s.tab===selected),undefined,true);
-    else optics?.paint(lastPose,drag.moved && !reduceMotion.matches);
+    else paintOptics(lastPose,drag.moved);
 }
 function configure() {
     const {glass: preference} = document.documentElement.dataset;
@@ -410,7 +442,12 @@ function onSelect(tab) {
     position(segments.find(s=>s.tab===tab));
     rail.dispatchEvent(new Event("change"));
 }
-renderCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault(); optics=undefined; rail.removeAttribute("data-optics");});
+renderCanvas.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();
+    optics=undefined;
+    rail.removeAttribute("data-optics");
+    rail.removeAttribute("data-refracting");
+});
 renderCanvas.addEventListener("webglcontextrestored",()=>{useOptics=undefined;configure();});
 configure();
 const observer = new ResizeObserver(measure);
@@ -480,7 +517,7 @@ function move(pointerId, clientX, clientY, capture) {
         gesture.moved = true;
         skipClick = true;
         capture?.();
-        if (lastPose && !reduceMotion.matches) optics?.paint(lastPose, true);
+        if (lastPose) paintOptics(lastPose,true);
     }
     const { x, overflow = 0, target } = dragPosition(gesture, clientX);
     const segment = gesture.segment;
@@ -520,7 +557,7 @@ function finish(pointerId, clientX) {
         if (active) position(active);
         return false;
     }
-    if (lastPose) optics?.paint(lastPose, false);
+    if (lastPose) paintOptics(lastPose,false);
     const target = clientX === undefined ? segments.find((item)=>item.tab === selected) : dragPosition(gesture, clientX).target;
     setHoverTab(null);
     if (target) {
