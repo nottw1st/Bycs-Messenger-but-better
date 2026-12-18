@@ -1,8 +1,9 @@
 import { installAccountSettings } from "./account-settings.js";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
+import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
-import { createClient, ClientEvent, RoomEvent, RoomMemberEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
+import { createClient, ClientEvent, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
 
 const server = "https://matrix.messenger.bycs.de";
@@ -31,6 +32,7 @@ let client;
 let active;
 let threadId = null, threadBrowser = false;
 let mainScroll = null;
+let renderedConversation;
 let trusted = false;
 const recovery = createMessageRecovery(() => trusted ? client : null,render);
 $("recover-chat").onclick = recovery.open;
@@ -297,6 +299,12 @@ const decorateVip = window.createVipPreferences(
 const messageActions = createMessageActions(node,() => trusted ? client : null,() => active,render,status,{
   reply:showReply, thread:openThread, canWrite, inThread:() => Boolean(threadId)
 });
+const chatHistory = createChatHistory($("thread"),() => {
+  if (!trusted || !active || threadBrowser) return null;
+  const thread = active.getThread(threadId);
+  const timeline = threadId ? thread?.initialEventsFetched && thread.liveTimeline : active.getLiveTimeline();
+  return timeline ? {client,timeline} : null;
+},queueRender,node);
 function render(autoReceipt = true) {
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
   $("rooms").replaceChildren();
@@ -367,8 +375,9 @@ function render(autoReceipt = true) {
   const timeline = threadId ? [root,...(thread?.events || []).filter(event => event.getId() !== threadId)].filter(Boolean) :
     (active?.getLiveTimeline().getEvents() || []).filter(isMainMessage);
   $("recover-chat").hidden = !timeline.some(event => event.isDecryptionFailure());
-  const follow = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
-  const top = pane.scrollTop;
+  const view = JSON.stringify([active?.roomId,threadId,threadBrowser]);
+  const scroll = view === renderedConversation ? captureChatScroll(pane) : null;
+  renderedConversation = view;
   pane.replaceChildren();
   const members = active?.getJoinedMembers() || [];
   const mainReceipts = members.map(member => active.getEventReadUpTo(member.userId,true));
@@ -378,20 +387,10 @@ function render(autoReceipt = true) {
   if (!active) return;
   if (threadBrowser) {
     renderThreadList(pane);
-    pane.scrollTop = top;
+    pane.scrollTop = scroll?.top || 0;
     return;
   }
-  const history = thread?.initialEventsFetched ? thread.liveTimeline : !threadId ? active.getLiveTimeline() : null;
-  if (history?.getPaginationToken("b")) {
-    const older = node("button","thread-history",thread ? "Ältere Antworten laden" : "Ältere Nachrichten laden");
-    older.onclick = async () => {
-      older.disabled = true;
-      try { await client.paginateEventTimeline(history,{backwards:true,limit:30}); }
-      catch { status("Der ältere Verlauf konnte nicht geladen werden."); }
-      finally { queueRender(); }
-    };
-    pane.append(older);
-  }
+  chatHistory.appendStatus();
   for (const event of timeline) {
     if (event !== root && (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted())) continue;
     const id = event.getSender();
@@ -426,7 +425,8 @@ function render(autoReceipt = true) {
     pane.append(bubble);
   }
   if (threadId && thread && !thread.initialEventsFetched) pane.append(node("p","thread-notice","Antworten werden geladen …"));
-  pane.scrollTop = follow ? pane.scrollHeight : top;
+  restoreChatScroll(pane,scroll);
+  chatHistory.schedule();
   if (autoReceipt) markRead();
 }
 async function markRead() {
@@ -455,8 +455,11 @@ async function markRead() {
   catch { status("Lesestatus konnte noch nicht synchronisiert werden."); }
   finally { receiptInFlight = false; }
 }
-$("thread").onscroll = markRead;
-document.addEventListener("visibilitychange",markRead);
+$("thread").onscroll = () => { markRead(); chatHistory.schedule(); };
+document.addEventListener("visibilitychange",() => {
+  if (!document.hidden) { markRead(); chatHistory.schedule(); }
+});
+window.addEventListener("online",() => chatHistory.resume());
 $("back").onclick = () => {
   if (threadId || threadBrowser) { showMainChat(); return; }
   stopTyping();
@@ -659,29 +662,33 @@ async function start() {
     if (state === SyncState.Prepared ||
         state === SyncState.Syncing && [SyncState.Error,SyncState.Reconnecting,SyncState.Catchup].includes(previous)) {
       checkDevice().then(() => {
+        if (trusted) chatHistory.resume();
         if (!saved) status("Diese Sitzung bleibt nur in diesem Tab erhalten. Der Browser hat das Speichern abgelehnt.");
       }).catch(() => status("Geräteprüfung fehlgeschlagen."));
     }
-    if (state === SyncState.Error) {
-      showConnection("Verbindung unterbrochen","Du kannst dieselbe ByCS-Sitzung erneut verbinden.");
+    if (state === SyncState.Error && state !== previous) {
+      showConnection("Verbindung unterbrochen","ByCS verbindet sich automatisch erneut.");
       $("retry-connection").hidden = false;
     }
-    queueRender();
+    if (state !== previous) queueRender();
   });
   function trustChanged() {
     checkDevice().catch(() => { trusted = false; render(); });
   }
   client.on("crypto.devicesUpdated",users => { if (users.includes(auth.userId)) trustChanged(); });
   client.on("userTrustStatusChanged",id => { if (id === auth.userId) trustChanged(); });
-  client.on(RoomEvent.Timeline,queueRender);
-  client.on(RoomEvent.TimelineReset,queueRender);
-  client.on(RoomEvent.Receipt,queueRender);
-  client.on(RoomEvent.Redaction,queueRender);
-  client.on(RoomEvent.LocalEchoUpdated,queueRender);
+  for (const event of [RoomEvent.Timeline,RoomEvent.TimelineReset,RoomEvent.Receipt,RoomEvent.Redaction,
+    RoomEvent.RedactionCancelled,RoomEvent.LocalEchoUpdated,RoomEvent.Name,RoomEvent.MyMembership,
+    RoomStateEvent.Events,ClientEvent.AccountData,MatrixEventEvent.Decrypted]) {
+    client.on(event,queueRender);
+  }
+  client.on(ClientEvent.Room,room => {
+    room.on(RoomEvent.UnreadNotifications,queueRender);
+    queueRender();
+  });
   client.on(RoomMemberEvent.Typing,(_event,member) => {
     if (member.roomId === active?.roomId) renderTyping();
   });
-  client.on(MatrixEventEvent.Decrypted,queueRender);
   await client.startClient({initialSyncLimit:40,threadSupport:true});
 }
 window.addEventListener("bycs-preferences",() => { if (trusted) render(); });

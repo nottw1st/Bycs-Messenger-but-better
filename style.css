@@ -54,7 +54,7 @@ nav { margin: 16px 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 
 .bar,form,dialog { background: var(--glass); box-shadow: var(--rim); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur) }
 .bar { min-height: 74px; padding: 14px clamp(16px,4vw,48px) }
 #back { display: none; font-size: 26px; width: 44px; padding: 0 }
-#thread { overflow: auto; padding: 24px clamp(16px,4vw,48px); overscroll-behavior: contain }
+#thread { overflow: auto; overflow-anchor:none; padding: 24px clamp(16px,4vw,48px); overscroll-behavior: contain }
 .date { margin: 0 auto 20px; width: fit-content; color: #455970; padding: 4px 12px; border-radius: 20px; font-size: 12px; background: #ffffffac }
 .bubble { width: fit-content; max-width: 80%; margin: 0 0 14px; padding: 10px 15px; border-radius: 19px 19px 19px 5px; background: #fbfdff; box-shadow: 0 2px 8px #2c426216; overflow-wrap: anywhere }
 .own { margin-left: auto; background: #d7eaff; border-radius: 19px 19px 5px 19px }
