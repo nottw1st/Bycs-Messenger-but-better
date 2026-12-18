@@ -311,7 +311,9 @@ action($("verify"), async () => {
         }
         if (request.phase !== VerificationPhase.Ready || prepared) return;
         prepared = true;
-        const supportsSas = request.methods.includes(sasMethod);
+        // The Rust SDK advertises peer capabilities through this method.
+        // Its VerificationRequest.methods getter throws at runtime.
+        const supportsSas = request.otherPartySupportsMethod(sasMethod);
         if (request.otherPartySupportsMethod(scanMethod)) {
           const bytes = await request.generateQRCode().catch(() => undefined);
           if (bytes && request.phase === VerificationPhase.Ready) {

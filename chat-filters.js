@@ -292,6 +292,22 @@ const sidebar = rail.closest("aside");
 const thumb = rail.querySelector(".filter-thumb");
 const canvas = rail.querySelector("canvas");
 const buttons = new Map([...rail.querySelectorAll("button")].map(b => [b.value,b]));
+const refractionFilters = document.createElementNS("http://www.w3.org/2000/svg","svg");
+refractionFilters.setAttribute("aria-hidden","true");
+refractionFilters.setAttribute("width","0");
+refractionFilters.setAttribute("height","0");
+refractionFilters.style.position = "absolute";
+rail.append(refractionFilters);
+const refractedLabels = [...buttons.values()].map((button,i) => {
+    const id = "chat-label-refraction-" + i;
+    refractionFilters.insertAdjacentHTML("beforeend",`
+      <filter id="${id}" x="-24%" y="-50%" width="148%" height="200%" color-interpolation-filters="sRGB">
+        <feTurbulence baseFrequency=".047 .13" numOctaves="1" seed="12" result="ripple"/>
+        <feDisplacementMap in="SourceGraphic" in2="ripple" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+        <feGaussianBlur stdDeviation=".27"/>
+      </filter>`);
+    return {text:button.querySelector("span"),id,map:refractionFilters.lastElementChild.querySelector("feDisplacementMap")};
+});
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const flat = matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
 let glass, useOptics, optics, drag, lastPose, skipClick, segments;
@@ -312,6 +328,19 @@ const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
     canvas.style.clipPath = `inset(${clipY}px calc(100% - ${clipX + width}px) calc(100% - ${clipY + h}px) ${clipX}px round ${Math.min(width,h) / 2}px)`;
     thumb.style.setProperty("--lens-light-x",lx+"%");
     thumb.style.setProperty("--lens-light-y",ly+"%");
+    for (const label of refractedLabels) {
+        // Warp the original glyphs when either rim crosses the label.
+        // The layout stays at its original font size in both themes.
+        const overlap = Math.max(0,Math.min(left+width,label.right)-Math.max(left,label.left));
+        const covered = overlap / (label.right-label.left || 1);
+        const strength = glass && !reduceMotion.matches ? 24 * covered * (1-covered) : 0;
+        if (strength > .15) {
+            label.map.setAttribute("scale",strength.toFixed(1));
+            label.text.style.filter = `url(#${label.id})`;
+        } else {
+            label.text.style.removeProperty("filter");
+        }
+    }
     optics?.paint(pose,Boolean(drag?.moved) && !reduceMotion.matches);
 });
 function position(s,pose,immediate=false) {
@@ -324,6 +353,11 @@ function measure() {
     const origin = box.left + rail.clientLeft;
     leftLimit = Math.max(-margin + 3, clip.left - origin + 5);
     rightLimit = Math.min(rail.clientWidth + margin - 3, clip.right - origin - 5);
+    for (const label of refractedLabels) {
+        const rect = label.text.getBoundingClientRect();
+        label.left = rect.left - origin;
+        label.right = rect.right - origin;
+    }
     segments = [...buttons].map(([tab,b]) => {
         const rect = b.getBoundingClientRect();
         return {tab,left:rect.left-box.left-rail.clientLeft,top:rect.top-box.top-rail.clientTop,width:rect.width,height:rect.height};
