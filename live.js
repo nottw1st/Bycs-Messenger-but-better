@@ -15,6 +15,7 @@ const status = message => {
 function showConnection(title,message,verify = false) {
   $("connection-title").textContent = title;
   $("verify").hidden = !verify;
+  $("retry-connection").hidden = true;
   $("connection-prompt").hidden = false;
   status(message);
 }
@@ -73,15 +74,28 @@ function forgetSession() {
   sessionStorage.removeItem(rememberChoiceKey);
   try { localStorage.removeItem(rememberedSessionKey); } catch {}
 }
-function lockDevice(deviceId) {
+function lockDevice(deviceId,wait = false) {
   if (!navigator.locks) return Promise.resolve(true);
   return new Promise((resolve,reject) => {
-    navigator.locks.request("custom-bycs-device:"+deviceId,{ifAvailable:true},lock => {
+    navigator.locks.request("custom-bycs-device:"+deviceId,wait ? {} : {ifAvailable:true},lock => {
       if (!lock) return resolve(false);
       return new Promise(release => {releaseDeviceLock = release; resolve(true);});
     }).catch(reject);
   });
 }
+function stopSession() {
+  try { client?.stopClient(); }
+  finally {
+    releaseDeviceLock?.();
+    releaseDeviceLock = undefined;
+  }
+}
+window.addEventListener("pagehide",event => {
+  if (event.persisted) stopSession();
+});
+window.addEventListener("pageshow",event => {
+  if (event.persisted) location.reload();
+});
 action($("login"), async () => {
   const guest = createClient({baseUrl:server});
   const {flows} = await guest.loginFlows();
@@ -374,25 +388,25 @@ async function start() {
     const reply = await createClient({baseUrl:server}).loginWithToken(params.get("loginToken"));
     auth = {userId:reply.user_id,deviceId:reply.device_id,accessToken:reply.access_token};
   }
-  const saved = saveSession(auth,remember);
-  if (!await lockDevice(auth.deviceId)) {
-    $("connection-prompt").hidden = true;
-    $("login-prompt").hidden = false;
-    $("login").textContent = "Sitzung erneut öffnen";
-    $("login").onclick = () => location.reload();
-    status("Diese Sitzung ist bereits in einem anderen Tab geöffnet. Schließe ihn oder wechsle dorthin.");
-    return;
-  }
   if (!auth) {
     $("login-prompt").hidden = false;
     status("Melde dich mit deinem Schulkonto an, um deine Chats zu öffnen.");
     return;
+  }
+  const saved = saveSession(auth,remember);
+  if (!await lockDevice(auth.deviceId)) {
+    showConnection("Sitzung in einem anderen Tab geöffnet","Schließe den anderen Tab. Dieser Tab verbindet sich anschließend automatisch.");
+    await lockDevice(auth.deviceId,true);
   }
   client = createClient({baseUrl:server,...auth,cryptoCallbacks:recovery.cryptoCallbacks,
     verificationMethods:[sasMethod,"m.qr_code.show.v1","m.reciprocate.v1"]});
   $("logout").hidden = false;
   showConnection("Chats werden geladen","Die verschlüsselte ByCS-Sitzung wird geöffnet …");
   await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});
+  $("retry-connection").onclick = () => {
+    if (client.retryImmediately()) showConnection("Verbindung wird aufgebaut","Die gespeicherte ByCS-Sitzung wird erneut verbunden …");
+    else location.reload();
+  };
   let scheduled = false;
   function refresh() {
     if (scheduled) return;
@@ -401,10 +415,9 @@ async function start() {
   }
   client.on(ClientEvent.Sync,(state,previous,data) => {
     if (state === SyncState.Error && data?.error?.errcode === "M_UNKNOWN_TOKEN") {
-      client.stopClient();
+      stopSession();
       trusted = false;
       forgetSession();
-      releaseDeviceLock?.();
       $("logout").hidden = true;
       $("connection-prompt").hidden = true;
       $("login-prompt").hidden = false;
@@ -412,12 +425,16 @@ async function start() {
       render();
       return;
     }
-    if (state === SyncState.Prepared || state === SyncState.Syncing && previous === SyncState.Error) {
+    if (state === SyncState.Prepared ||
+        state === SyncState.Syncing && [SyncState.Error,SyncState.Reconnecting,SyncState.Catchup].includes(previous)) {
       checkDevice().then(() => {
         if (!saved) status("Diese Sitzung bleibt nur in diesem Tab erhalten. Der Browser hat das Speichern abgelehnt.");
       }).catch(() => status("Geräteprüfung fehlgeschlagen."));
     }
-    if (state === SyncState.Error) status("Synchronisation unterbrochen.");
+    if (state === SyncState.Error) {
+      showConnection("Verbindung unterbrochen","Du kannst dieselbe ByCS-Sitzung erneut verbinden.");
+      $("retry-connection").hidden = false;
+    }
     refresh();
   });
   function trustChanged() {
@@ -432,8 +449,7 @@ async function start() {
 }
 window.addEventListener("bycs-preferences",() => { if (trusted) render(); });
 start().catch(() => {
-  client?.stopClient();
-  releaseDeviceLock?.();
+  stopSession();
   $("connection-prompt").hidden = true;
   $("login-prompt").hidden = false;
   status("Verbindung fehlgeschlagen. Prüfe den Webzugang und lade die Seite erneut.");
