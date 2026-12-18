@@ -123,7 +123,7 @@ footer a,footer button { font-size:13px; color:#255442 }
 form { background:#fffffff5; margin:0 clamp(12px,3vw,34px) max(16px,env(safe-area-inset-bottom)); box-shadow:0 2px 12px #3a50351c,inset 0 0 0 1px #b6c4b566 }
 form textarea { background:transparent; border:0; resize:none }
 #send { background:linear-gradient(145deg,#238f75,#096650); box-shadow:inset 0 1px 1px #c7f7de77,0 1px 4px #154e3c28 }
-.chat-filters { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:3px; margin-top:11px; background:#eef1ef; border-radius:999px; --nav-rail-tone:239; --nav-frame-tone:255 }
+.chat-filters { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:3px; margin-top:11px; background:#eef1ef; border-radius:999px; --nav-rail-tone:239; --nav-frame-tone:255 }
 .chat-filters button { z-index:2; padding:0 3px; min-height:44px; font-size:13px; background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none }
 .chat-filters button[aria-pressed=true] { color:#164d3b; cursor:grab }
 .chat-filters button:active { transform:none }
@@ -140,7 +140,7 @@ form textarea { background:transparent; border:0; resize:none }
 }
 .chat-filters canvas { display:none; position:absolute; pointer-events:none; z-index:1; top:calc(-1 * var(--water-margin)); left:calc(-1 * var(--water-margin)); width:calc(100% + 2 * var(--water-margin)); height:calc(100% + 2 * var(--water-margin)) }
 .chat-filters[data-optics] canvas { display:block }
-[data-palette=dark] .chat-filters[data-optics] canvas { display:none }
+[data-palette=dark] .chat-filters[data-optics] .filter-thumb { background:transparent }
 .chat-filters button span { position:relative; z-index:2 }
 @media (max-width:680px) { aside { padding-top:max(18px,env(safe-area-inset-top)) } }
 @media(max-height:520px) { aside { overflow:auto } #rooms { flex:none; overflow:visible } }
@@ -249,6 +249,10 @@ html[data-glass=on] #send {color:var(--control-ink)}
 .chat-item .room { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:pan-y pinch-zoom }
 .chat-menu { position:fixed; z-index:20; padding:4px; background:var(--settings-bg,#fafafa); color:var(--control-ink); border:1px solid #83889465; border-radius:16px; box-shadow:0 6px 24px #15192030 }
 .chat-menu button { min-width:155px }
+.chat-menu:not([hidden]) { display:grid; gap:4px }
+#recover-chat:not([hidden]) { margin-inline-start:auto; font-size:12px; padding-inline:10px }
+#message-recovery form { display:flex; flex-wrap:wrap; margin:0; border-radius:12px }
+#message-recovery input { min-width:0; flex:1 1 155px }
 .pinned-label { font-size:11px;font-weight:600 }
 html[data-palette] .brand .logo { background:none;box-shadow:none }
 .brand .logo svg { width:100%;height:auto }

@@ -122,16 +122,19 @@
   menu.setAttribute("aria-label","Chataktionen");
   const action = document.createElement("button");
   action.setAttribute("role","menuitem");
-  menu.append(action);
+  const visibility = document.createElement("button");
+  visibility.setAttribute("role","menuitem");
+  menu.append(action,visibility);
   document.body.append(menu);
   let current, hold, timer, suppressClick = false;
 
-  function pins(key) {
+  function loadChatIds(key) {
     try {
       const ids = JSON.parse(localStorage.getItem(key));
       return Array.isArray(ids) ? ids : [];
     } catch { return []; }
   }
+  window.getHiddenChats = scope => new Set(loadChatIds("bycs.hidden-chats."+scope));
   function cancelHold() { clearTimeout(timer); hold = null; }
   function close(restore = false) {
     const entry = current;
@@ -144,21 +147,24 @@
   function open(entry,x,y) {
     cancelHold();
     current = entry;
-    action.textContent = pins(entry.key).includes(entry.id) ? "Anheftung lösen" : "Chat anheften";
+    action.textContent = loadChatIds(entry.key).includes(entry.id) ? "Anheftung lösen" : "Chat anheften";
+    visibility.textContent = loadChatIds(entry.hiddenKey).includes(entry.id) ? "Chat einblenden" : "Chat ausblenden";
     menu.hidden = false;
     menu.style.left = Math.max(6,Math.min(x,innerWidth-menu.offsetWidth-6))+"px";
     menu.style.top = Math.max(6,Math.min(y,innerHeight-menu.offsetHeight-6))+"px";
     action.focus({preventScroll:true});
   }
-  action.onclick = () => {
+  function toggleList(button,key) {
     if (!current) return;
-    const {id,key,refresh} = current;
-    const ids = pins(key);
+    const {id,refresh} = current;
+    const ids = loadChatIds(key);
     try { localStorage.setItem(key,JSON.stringify(ids.includes(id) ? ids.filter(item => item !== id) : [...ids,id])); }
-    catch { action.textContent = "Speichern fehlgeschlagen"; return; }
+    catch { button.textContent = "Speichern fehlgeschlagen"; return; }
     refresh();
     close(true);
-  };
+  }
+  action.onclick = () => toggleList(action,current?.key);
+  visibility.onclick = () => toggleList(visibility,current?.hiddenKey);
   list.addEventListener("contextmenu",event => {
     const button = event.target.closest(".room");
     if (!button) return;
@@ -193,13 +199,16 @@
   document.addEventListener("pointerdown",e => { if (!menu.contains(e.target)) close(); },true);
   document.addEventListener("keydown",e => {
     if (current && e.key === "Escape") {e.preventDefault(); close(true);}
-    else if (current && e.key === "Tab") close(true);
+    else if (current && ["ArrowUp","ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      (document.activeElement === action ? visibility : action).focus();
+    } else if (current && e.key === "Tab") close(true);
   });
   window.addEventListener("blur",() => {cancelHold(); close();});
   window.appendChatRow = function(list,button,scope,id,label,refresh) {
     const key = "bycs.pins."+scope;
-    const pinned = pins(key).includes(id);
-    entries.set(button,{id,key,refresh});
+    const pinned = loadChatIds(key).includes(id);
+    entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,refresh});
     button.setAttribute("aria-haspopup","menu");
     button.title = "Chataktionen per Rechtsklick oder langem Drücken";
     if (pinned) {

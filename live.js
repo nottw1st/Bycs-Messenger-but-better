@@ -1,4 +1,5 @@
 import { installAccountSettings } from "./account-settings.js";
+import { createMessageRecovery } from "./message-recovery.js";
 import { createClient, ClientEvent, RoomEvent, MatrixEventEvent, SyncState } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
 
@@ -23,6 +24,8 @@ const rememberChoiceKey = "custom-bycs.remember";
 let client;
 let active;
 let trusted = false;
+const recovery = createMessageRecovery(() => trusted ? client : null,render);
+$("recover-chat").onclick = recovery.open;
 let sending = false;
 let receiptInFlight = false;
 let releaseDeviceLock;
@@ -120,13 +123,16 @@ function render() {
   const filter = document.querySelector(".chat-filters").dataset.filter;
   const query = $("search").value.trim().toLocaleLowerCase();
   const direct = new Set(Object.values(client?.getAccountData("m.direct")?.getContent() || {}).flat());
+  const hiddenChats = trusted ? window.getHiddenChats(client.getUserId()) : new Set();
   rooms.sort((a,b) => b.getLastActiveTimestamp() - a.getLastActiveTimestamp());
   for (const room of rooms) {
 
     const count = room.getUnreadNotificationCount();
-    total += count;
+    const hidden = hiddenChats.has(room.roomId);
+    if (!hidden) total += count;
+    if (hidden !== (filter === "hidden")) continue;
     const types = document.documentElement.dataset.chats;
-    if (types === "direct" && !direct.has(room.roomId) || types === "groups" && direct.has(room.roomId)) continue;
+    if (filter !== "hidden" && (types === "direct" && !direct.has(room.roomId) || types === "groups" && direct.has(room.roomId))) continue;
     if (!room.name.toLocaleLowerCase().includes(query) || filter === "unread" && !count || filter === "group" && direct.has(room.roomId)) continue;
     const btn = node("button","room","");
     const info = node("div","summary","");
@@ -150,6 +156,12 @@ function render() {
   document.title = (total ? "(" + total + ") " : "") + "custom bycs messanger client · Live";
   if (total && document.documentElement.dataset.badge !== "off") navigator.setAppBadge?.(total).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
+  if (active && hiddenChats.has(active.roomId) !== (filter === "hidden")) {
+    drafts.set(active.roomId,$("draft").value);
+    $("draft").value = "";
+    active = null;
+    document.body.classList.remove("open");
+  }
   if (!rooms.includes(active)) active = null;
   $("name").textContent = active?.name || "Chat auswählen";
   $("icon").hidden = !active;
@@ -157,6 +169,8 @@ function render() {
   $("draft").disabled = !canWrite();
   $("send").disabled = !canWrite() || sending;
   const pane = $("thread");
+  const timeline = active?.getLiveTimeline().getEvents() || [];
+  $("recover-chat").hidden = !timeline.some(event => event.isDecryptionFailure());
   const follow = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
   const top = pane.scrollTop;
   pane.replaceChildren();
@@ -164,7 +178,7 @@ function render() {
   const recipients = active.getJoinedMembers().filter(m => m.userId !== client.getUserId());
   const receipts = recipients.map(m => active.getEventReadUpTo(m.userId,true));
   const allMembersKnown = recipients.length > 0 && recipients.length + 1 === active.getJoinedMemberCount();
-  for (const event of active.getLiveTimeline().getEvents()) {
+  for (const event of timeline) {
     if (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted()) continue;
     const id = event.getSender();
     const own = id === client.getUserId();
@@ -174,7 +188,9 @@ function render() {
     const row = node("div","row",own ? "Du" : member?.name || id);
     if (member?.powerLevel >= 100) row.append(node("span","role","Chat-Admin"));
     if (!own) decorateVip(row,id);
-    const body = event.getContent().body || "Verschlüsselte Nachricht";
+    const body = event.isDecryptionFailure()
+      ? "Der Schlüssel für diese Nachricht fehlt auf diesem Gerät."
+      : event.getContent().body || "Verschlüsselte Nachricht";
     const meta = node("div","meta",new Date(event.getTs()).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
     if (own) {
       const read = !event.status && allMembersKnown && receipts.every(receipt =>
@@ -372,7 +388,8 @@ async function start() {
     status("Melde dich mit deinem Schulkonto an, um deine Chats zu öffnen.");
     return;
   }
-  client = createClient({baseUrl:server,...auth,verificationMethods:[sasMethod,"m.qr_code.show.v1","m.reciprocate.v1"]});
+  client = createClient({baseUrl:server,...auth,cryptoCallbacks:recovery.cryptoCallbacks,
+    verificationMethods:[sasMethod,"m.qr_code.show.v1","m.reciprocate.v1"]});
   $("logout").hidden = false;
   showConnection("Chats werden geladen","Die verschlüsselte ByCS-Sitzung wird geöffnet …");
   await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});
@@ -422,4 +439,4 @@ start().catch(() => {
   status("Verbindung fehlgeschlagen. Prüfe den Webzugang und lade die Seite erneut.");
 });
 
-installAccountSettings(() => trusted ? client : null);
+installAccountSettings(() => trusted ? client : null,recovery.open);

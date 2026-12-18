@@ -87,12 +87,15 @@ async function devices(client,box) {
     box.append(card);
   }
 }
-async function security(client,box) {
+async function security(client,box,openRecovery) {
   const crypto = client.getCrypto();
   const [device,backup] = await Promise.all([crypto.getDeviceVerificationStatus(client.getUserId(),client.getDeviceId()),crypto.getKeyBackupInfo()]);
   box.append(el("p",device?.crossSigningVerified ? "Dieses Gerät ist verifiziert." : "Die Verifizierung steht aus."),
     el("p",backup ? "Eine Schlüsselsicherung ist eingerichtet." : "Keine Schlüsselsicherung gefunden."),
-    el("p","Wiederherstellung, 4-Wort-Schlüssel und Sitzungsverwaltung findest du auch im offiziellen Messenger."));
+    el("p","Mit deinem ByCS-4-Wort-Schlüssel kannst du ältere Nachrichten wiederherstellen."));
+  const restore = el("button","Nachrichtenschlüssel wiederherstellen");
+  restore.onclick = openRecovery;
+  box.append(restore);
 }
 const ruleTitles = {
   ".m.rule.master":"Alle Benachrichtigungen stummschalten", ".m.rule.is_user_mention":"Persönliche Erwähnungen",
@@ -196,14 +199,14 @@ async function availability(client,box) {
   });
 }
 const pages = {Konto:account,Sitzungen:devices,Sicherheit:security,Mitteilungen:notifications,Verfügbarkeit:availability};
-export function installAccountSettings(getClient) {
+export function installAccountSettings(getClient,openRecovery) {
   window.addEventListener("bycs-settings-page",async ({detail:{category,section}}) => {
     const client = getClient();
     if (!client || !pages[category]) return;
     section.replaceChildren();
     const loading = el("p","ByCS-Einstellungen werden geladen …");
     section.append(loading);
-    try { await pages[category](client,section); }
+    try { await pages[category](client,section,openRecovery); }
     catch { section.append(el("p","ByCS konnte diesen Bereich nicht vollständig laden. Im offiziellen Messenger ist er ebenfalls erreichbar.")); }
     finally {loading.remove();}
   });

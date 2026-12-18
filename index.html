@@ -47,7 +47,7 @@
     </section>
     <h1>Chats</h1>
     <input id="search" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen">
-    <div class="chat-filters" role="group" aria-label="Chatfilter" data-filter="all"><i class="filter-thumb" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><button value="all" aria-pressed="true"><span>Alle</span></button><button value="unread" aria-pressed="false"><span>Ungelesen</span></button><button value="group" aria-pressed="false"><span>Gruppen</span></button></div>
+    <div class="chat-filters" role="group" aria-label="Chatfilter" data-filter="all"><i class="filter-thumb" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><button value="all" aria-pressed="true"><span>Alle</span></button><button value="unread" aria-pressed="false"><span>Ungelesen</span></button><button value="group" aria-pressed="false"><span>Gruppen</span></button><button value="hidden" aria-pressed="false"><span>Versteckt</span></button></div>
     <nav id="rooms" aria-label="Chats"></nav>
     <footer>
       <p id="status" role="status"></p>
@@ -55,7 +55,7 @@
     </footer>
   </aside>
   <section id="chat" aria-label="Live-Chat">
-    <header class="bar"><button id="back" aria-label="Zur Chatliste">‹</button><span id="icon" class="avatar" hidden></span><h2 id="name">Chat auswählen</h2></header>
+    <header class="bar"><button id="back" aria-label="Zur Chatliste">‹</button><span id="icon" class="avatar" hidden></span><h2 id="name">Chat auswählen</h2><button id="recover-chat" hidden>Schlüssel wiederherstellen</button></header>
     <div id="thread" aria-label="Nachrichtenverlauf"></div>
     <form><textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea><button id="send" disabled aria-label="Nachricht senden">↑</button></form>
   </section>
@@ -76,6 +76,16 @@
   <button id="verify-with-emoji" hidden>Emojis vergleichen</button>
   <button id="yes" hidden>Bestätigen</button>
   <button id="no">Abbrechen</button>
+</dialog>
+<dialog id="message-recovery" aria-labelledby="message-recovery-title">
+  <h2 id="message-recovery-title">Ältere Nachrichten wiederherstellen</h2>
+  <p>Gib deinen ByCS-4-Wort-Schlüssel ein. Wenn dieses Gerät den Sicherungsschlüssel schon hat, kannst du das Feld leer lassen.</p>
+  <form>
+    <input id="recovery-key" type="password" aria-label="ByCS-4-Wort-Schlüssel" autocomplete="off" spellcheck="false">
+    <button id="restore-messages" type="submit">Wiederherstellen</button>
+  </form>
+  <p id="recovery-status" role="status"></p>
+  <button class="close-recovery" type="button">Schließen</button>
 </dialog>
 <script type="module" src="./live.js"></script>
 </html>

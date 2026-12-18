@@ -147,7 +147,8 @@ void main() {
   // The lens paints the rim below the unchanged HTML labels.
   float side = abs(rimDirection.x);
   float innerRim = exp(-pow(abs(depth - 3.2) / 1.25, 2.));
-  float rimAlpha = innerRim * smoothstep(1.4, 2.7, depth) * (.22 + .18 * side);
+  float rimAlpha = innerRim * smoothstep(1.4, 2.7, depth) *
+    (.29 + .14 * side + .20 * top + .13 * bottom);
   float edgeTone = mix(.84, .26, daylight);
   material = mix(material, edgeTone, outerEdge * (.56 + .36 * side));
   material = mix(material, 1., crest * (.16 + .18 * side));
@@ -164,13 +165,14 @@ function compile(gl, type, source) {
     gl.deleteShader(shader);
     return null;
 }
-function createWaterLens(canvas) {
-    const gl = canvas.getContext('webgl', {
+function createWaterLens(canvas,renderCanvas) {
+    const surface = canvas.getContext("2d",{alpha:true});
+    const gl = renderCanvas.getContext('webgl', {
         alpha: true,
         antialias: false,
         premultipliedAlpha: true
     });
-    if (!gl?.getContextAttributes()?.alpha) return undefined;
+    if (!surface || !gl?.getContextAttributes()?.alpha) return undefined;
     const vertex = compile(gl, gl.VERTEX_SHADER, vertexShader);
     const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader);
     const program = gl.createProgram();
@@ -222,8 +224,9 @@ function createWaterLens(canvas) {
             const density = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5));
             const outputWidth = width + margin * 2;
             const outputHeight = height + margin * 2;
-            canvas.width = Math.ceil(outputWidth * density);
-            canvas.height = Math.ceil(outputHeight * density);
+            renderCanvas.width = canvas.width = Math.ceil(outputWidth * density);
+            renderCanvas.height = canvas.height = Math.ceil(outputHeight * density);
+            surface.globalCompositeOperation = "copy";
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.uniform2f(size, outputWidth, outputHeight);
             gl.uniform2f(railSize, width, height);
@@ -237,6 +240,8 @@ function createWaterLens(canvas) {
             gl.uniform2f(light, (pose[4] - 50) / 53, pose[5] / 28);
             gl.uniform1f(held, Number(dragging));
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            // Present alpha through a 2D surface, not a WebGL compositor layer.
+            surface.drawImage(renderCanvas,0,0);
         },
         dispose
     };
@@ -291,6 +296,7 @@ const rail = document.querySelector(".chat-filters");
 const sidebar = rail.closest("aside");
 const thumb = rail.querySelector(".filter-thumb");
 const canvas = rail.querySelector("canvas");
+const renderCanvas = document.createElement("canvas");
 const buttons = new Map([...rail.querySelectorAll("button")].map(b => [b.value,b]));
 const refractionFilters = document.createElementNS("http://www.w3.org/2000/svg","svg");
 refractionFilters.setAttribute("aria-hidden","true");
@@ -367,15 +373,13 @@ function measure() {
     else optics?.paint(lastPose,drag.moved && !reduceMotion.matches);
 }
 function configure() {
-    const {palette, glass: preference} = document.documentElement.dataset;
+    const {glass: preference} = document.documentElement.dataset;
     glass = preference !== "off" && !flat.matches;
-    // Keep dark glass out of the WebGL compositor. Some browser surfaces
-    // composite the transparent canvas as a white rectangle.
-    const enabled = glass && palette !== "dark";
+    const enabled = glass;
     if (enabled !== useOptics) {
         useOptics = enabled;
         optics?.dispose();
-        optics = enabled ? createWaterLens(canvas) : undefined;
+        optics = enabled ? createWaterLens(canvas,renderCanvas) : undefined;
         rail.toggleAttribute("data-optics",Boolean(optics));
     }
     measure();
@@ -387,8 +391,8 @@ function onSelect(tab) {
     position(segments.find(s=>s.tab===tab));
     rail.dispatchEvent(new Event("change"));
 }
-canvas.addEventListener("webglcontextlost",event=>{event.preventDefault(); optics=undefined; rail.removeAttribute("data-optics");});
-canvas.addEventListener("webglcontextrestored",()=>{useOptics=undefined;configure();});
+renderCanvas.addEventListener("webglcontextlost",event=>{event.preventDefault(); optics=undefined; rail.removeAttribute("data-optics");});
+renderCanvas.addEventListener("webglcontextrestored",()=>{useOptics=undefined;configure();});
 configure();
 const observer = new ResizeObserver(measure);
 observer.observe(rail);
