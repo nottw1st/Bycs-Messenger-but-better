@@ -3,6 +3,8 @@ import { createClient, ClientEvent, RoomEvent, MatrixEventEvent, SyncState } fro
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
 
 const server = "https://matrix.messenger.bycs.de";
+const sasMethod = "m.sas.v1";
+const scanMethod = "m.qr_code.scan.v1";
 const $ = id => document.getElementById(id);
 const status = message => {
   $("status").textContent = message;
@@ -233,32 +235,114 @@ async function checkDevice() {
 }
 action($("verify"), async () => {
   const request = await client.getCrypto().requestOwnUserVerification();
-  status("Öffne die Verifizierungsanfrage auf deinem anderen Gerät.");
+  const dialog = $("compare");
+  const qr = $("verification-qr");
+  const note = $("verification-note");
+  const fallback = $("verify-with-emoji");
+  const yes = $("yes");
+  const no = $("no");
+  const symbols = $("symbols");
+  note.textContent = "Öffne die Verifizierungsanfrage auf deinem bereits verifizierten Gerät.";
+  qr.hidden = fallback.hidden = yes.hidden = symbols.hidden = true;
+  no.textContent = "Abbrechen";
+  dialog.showModal();
+  let changed;
   await new Promise((resolve,reject) => {
-    let started = false;
-    async function changed() {
-      if (request.phase === VerificationPhase.Cancelled) { reject(new Error("Abgebrochen")); return; }
-      if (started || ![VerificationPhase.Ready,VerificationPhase.Started].includes(request.phase)) return;
-      started = true;
-      try {
-        const verifier = request.verifier || await request.startVerification("m.sas.v1");
-        function compare(sas) {
-          $("symbols").textContent = sas.sas.emoji?.map(pair => pair[0]).join(" ") || sas.sas.decimal.join(" · ");
-          $("yes").onclick = () => { $("compare").close(); sas.confirm().catch(reject); };
-          $("no").onclick = () => { $("compare").close(); sas.mismatch(); };
-          $("compare").oncancel = () => sas.cancel();
-          if (!$("compare").open) $("compare").showModal();
-        }
-        verifier.on("show_sas",compare);
-        const pending = verifier.getShowSasCallbacks();
-        if (pending) compare(pending);
-        await verifier.verify();
-        resolve();
-      } catch (e) { reject(e); }
+    let prepared = false;
+    let verifying = false;
+    function cancel(event) {
+      event?.preventDefault();
+      request.cancel().then(() => reject(new Error("Abgebrochen")),reject);
     }
+    no.onclick = cancel;
+    dialog.oncancel = cancel;
+
+    async function verify(verifier) {
+      if (verifying) return;
+      verifying = true;
+      qr.hidden = fallback.hidden = true;
+      note.textContent = "Verifizierung läuft …";
+      function confirm(label,message,callback) {
+        note.textContent = message;
+        yes.textContent = label;
+        yes.hidden = false;
+        yes.onclick = () => {
+          yes.hidden = true;
+          note.textContent = "Verifizierung läuft …";
+          Promise.resolve().then(callback).catch(reject);
+        };
+      }
+      function compareEmoji(sas) {
+        symbols.textContent = sas.sas.emoji?.map(pair => pair[0]).join(" ") || sas.sas.decimal.join(" · ");
+        symbols.hidden = false;
+        no.textContent = "Stimmt nicht überein";
+        no.onclick = () => sas.mismatch();
+        confirm("Stimmt überein","Vergleiche die Reihenfolge auf beiden Geräten.",() => sas.confirm());
+      }
+      function confirmScan(callbacks) {
+        confirm("Scan bestätigen","Bestätige, dass du den Code mit deinem anderen Gerät gescannt hast.",() => callbacks.confirm());
+      }
+      verifier.on("show_sas",compareEmoji);
+      verifier.on("show_reciprocate_qr",confirmScan);
+      const sas = verifier.getShowSasCallbacks();
+      const scan = verifier.getReciprocateQrCodeCallbacks();
+      if (sas) compareEmoji(sas);
+      else if (scan) confirmScan(scan);
+      try { await verifier.verify(); resolve(); }
+      finally {
+        verifier.off("show_sas",compareEmoji);
+        verifier.off("show_reciprocate_qr",confirmScan);
+      }
+    }
+
+    fallback.onclick = async () => {
+      fallback.disabled = true;
+      try { await verify(await request.startVerification(sasMethod)); }
+      catch (error) { reject(error); }
+      finally { fallback.disabled = false; }
+    };
+    changed = async () => {
+      if (request.phase === VerificationPhase.Cancelled) { reject(new Error("Abgebrochen")); return; }
+      if (request.phase === VerificationPhase.Done) { resolve(); return; }
+      try {
+        if (request.phase === VerificationPhase.Started && request.verifier) {
+          await verify(request.verifier);
+          return;
+        }
+        if (request.phase !== VerificationPhase.Ready || prepared) return;
+        prepared = true;
+        const supportsSas = request.methods.includes(sasMethod);
+        if (request.otherPartySupportsMethod(scanMethod)) {
+          const bytes = await request.generateQRCode().catch(() => undefined);
+          if (bytes && request.phase === VerificationPhase.Ready) {
+            const {default:encoder} = await import("qrcode");
+            await encoder.toCanvas(qr,[{data:Uint8Array.from(bytes),mode:"byte"}],{
+              width:240, margin:4, errorCorrectionLevel:"M"
+            });
+            if (request.phase !== VerificationPhase.Ready) return;
+            qr.hidden = false;
+            fallback.hidden = !supportsSas;
+            note.textContent = "Scanne diesen QR-Code mit dem bereits verifizierten ByCS-Gerät.";
+            return;
+          }
+        }
+        if (request.phase !== VerificationPhase.Ready) return;
+        if (supportsSas) {
+          fallback.hidden = false;
+          note.textContent = "Für diese Sitzung ist kein QR-Code verfügbar. Vergleiche stattdessen Emojis.";
+        } else {
+          note.textContent = "Mit diesem Gerät ist hier keine gemeinsame Verifizierungsmethode verfügbar.";
+        }
+      } catch (e) { reject(e); }
+    };
     request.on("change",changed);
     changed();
-  }).finally(() => $("compare").close());
+  }).finally(() => {
+    request.off("change",changed);
+    dialog.close();
+    qr.getContext("2d")?.clearRect(0,0,qr.width,qr.height);
+    if (request.pending) request.cancel().catch(() => {});
+  });
   await checkDevice();
 });
 async function start() {
@@ -286,7 +370,7 @@ async function start() {
     status("Melde dich mit deinem Schulkonto an, um deine Chats zu öffnen.");
     return;
   }
-  client = createClient({baseUrl:server,...auth,verificationMethods:["m.sas.v1"]});
+  client = createClient({baseUrl:server,...auth,verificationMethods:[sasMethod,"m.qr_code.show.v1","m.reciprocate.v1"]});
   $("logout").hidden = false;
   showConnection("Chats werden geladen","Die verschlüsselte ByCS-Sitzung wird geöffnet …");
   await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});

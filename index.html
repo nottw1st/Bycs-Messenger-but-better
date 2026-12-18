@@ -68,6 +68,14 @@
   </section>
 </div>
 <script src="settings.js"></script><script src="chat-filters.js"></script>
-<dialog id="compare"><p>Stimmt die Reihenfolge auf beiden Geräten überein?</p><p id="symbols"></p><button id="yes">Stimmt überein</button><button id="no">Stimmt nicht überein</button></dialog>
+<dialog id="compare" aria-labelledby="verification-title">
+  <h2 id="verification-title">Gerät verifizieren</h2>
+  <p id="verification-note" role="status"></p>
+  <canvas id="verification-qr" width="240" height="240" role="img" aria-label="QR-Code zur Geräteverifizierung" hidden></canvas>
+  <p id="symbols" hidden></p>
+  <button id="verify-with-emoji" hidden>Emojis vergleichen</button>
+  <button id="yes" hidden>Bestätigen</button>
+  <button id="no">Abbrechen</button>
+</dialog>
 <script type="module" src="./live.js"></script>
 </html>

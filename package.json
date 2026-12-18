@@ -11,6 +11,7 @@
   "type": "commonjs",
   "dependencies": {
     "matrix-js-sdk": "^45.3.0",
+    "qrcode": "^1.5.4",
     "vite": "^8.4.4"
   },
   "private": true,
