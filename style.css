@@ -147,11 +147,12 @@ form textarea { background:transparent; border:0; resize:none }
 @media(prefers-contrast:more),(forced-colors:active) { .chat-filters button[aria-pressed=true] { outline:2px solid currentColor; outline-offset:-3px } }
 footer :is(a,button),dialog button,#send,#back { transition:box-shadow .14s ease }
 
-#open-settings { margin-left:auto; flex:none; width:44px; padding:0; font-size:23px }
+#open-settings { margin-left:auto; flex:none }
+#open-settings,#settings header button { display:grid; place-items:center; width:44px; height:44px; padding:0 }
+#open-settings svg,#settings header button svg { display:block; width:22px; height:22px }
 #settings { width:min(820px,94vw); max-width:none; height:min(660px,88dvh); padding:0; overflow:hidden; background:var(--settings-bg,#f7faf8); color:inherit }
 #settings[open] { display:flex; flex-direction:column }
 #settings header { display:flex; align-items:center; justify-content:space-between; padding:16px 22px; border-bottom:1px solid #87998d44 }
-#settings header button { font-size:24px; width:44px; padding:0 }
 .settings-layout { display:grid; grid-template-columns:196px minmax(0,1fr); min-height:0; flex:1 }
 #settings nav { padding:12px; margin:0; overflow:auto; grid-template-columns:minmax(0,1fr); align-content:start; gap:3px; border-right:1px solid #87998d44 }
 #settings nav button { min-width:0; text-align:left; white-space:normal; overflow-wrap:anywhere; border-radius:12px; box-shadow:none; background:none }

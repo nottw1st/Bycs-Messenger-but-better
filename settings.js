@@ -31,7 +31,19 @@
   const dialog = document.createElement("dialog");
   dialog.id = "settings";
   dialog.setAttribute("aria-labelledby","settings-title");
-  dialog.innerHTML = '<header><h2 id="settings-title">Einstellungen</h2><button aria-label="Schließen" autofocus>×</button></header><div class="settings-layout"><nav aria-label="Einstellungsbereiche"></nav><section id="settings-pane" aria-live="polite"></section></div>';
+  dialog.innerHTML = `
+    <header>
+      <h2 id="settings-title">Einstellungen</h2>
+      <button type="button" aria-label="Schließen" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </header>
+    <div class="settings-layout">
+      <nav aria-label="Einstellungsbereiche"></nav>
+      <section id="settings-pane" aria-live="polite"></section>
+    </div>`;
   document.body.append(dialog);
   const pane = dialog.querySelector("section");
   const nav = dialog.querySelector("nav");
