@@ -20,7 +20,10 @@ function showConnection(title,message,verify = false) {
   status(message);
 }
 const sessionKey = "custom-bycs.session";
-const rememberedSessionKey = sessionKey + new URL(".",location.href).pathname;
+const siteDirectory = new URL(".",location.href).pathname;
+const rememberedSessionKey = sessionKey + siteDirectory;
+const previousRememberedSessionKey = location.hostname === "nottw1st.github.io" &&
+  siteDirectory === "/Bycs-Messenger-but-better/" ? sessionKey + "/Bycs-Messanger-but-better/" : null;
 const rememberChoiceKey = "custom-bycs.remember";
 let client;
 let active;
@@ -57,7 +60,11 @@ function readSession(value) {
   return null;
 }
 function readRememberedSession() {
-  try { return readSession(localStorage.getItem(rememberedSessionKey)); }
+  try {
+    const saved = readSession(localStorage.getItem(rememberedSessionKey));
+    if (saved || !previousRememberedSessionKey) return saved;
+    return readSession(localStorage.getItem(previousRememberedSessionKey));
+  }
   catch { return null; }
 }
 function saveSession(auth,remember) {
@@ -66,13 +73,17 @@ function saveSession(auth,remember) {
   try {
     if (remember) localStorage.setItem(rememberedSessionKey,JSON.stringify(auth));
     else localStorage.removeItem(rememberedSessionKey);
+    if (previousRememberedSessionKey) localStorage.removeItem(previousRememberedSessionKey);
     return true;
   } catch { return !remember; }
 }
 function forgetSession() {
   sessionStorage.removeItem(sessionKey);
   sessionStorage.removeItem(rememberChoiceKey);
-  try { localStorage.removeItem(rememberedSessionKey); } catch {}
+  try {
+    localStorage.removeItem(rememberedSessionKey);
+    if (previousRememberedSessionKey) localStorage.removeItem(previousRememberedSessionKey);
+  } catch {}
 }
 function lockDevice(deviceId,wait = false) {
   if (!navigator.locks) return Promise.resolve(true);
@@ -167,7 +178,7 @@ function render() {
     window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,room.name,render);
   }
   if (trusted && !$("rooms").childElementCount) $("rooms").append(node("small","","Keine passenden Chats"));
-  document.title = (total ? "(" + total + ") " : "") + "BycS Messanger";
+  document.title = (total ? "(" + total + ") " : "") + "BycS Messenger";
   if (total && document.documentElement.dataset.badge !== "off") navigator.setAppBadge?.(total).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
   if (active && hiddenChats.has(active.roomId) !== (filter === "hidden")) {

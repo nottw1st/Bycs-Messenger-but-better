@@ -1,10 +1,10 @@
-# custom Bycs Messanger Client
+# BycS Messenger
 
 Inoffizieller deutschsprachiger Webclient für das iPad (und ggf. Windows). Die Startseite öffnet den Live-Client mit dem Matrix-JavaScript-SDK und dessen Rust-Verschlüsselung.
 
 ## Ausprobieren
 
-Der Client ist direkt im Browser über [GitHub Pages](https://nottw1st.github.io/Bycs-Messanger-but-better/) erreichbar.
+Der Client ist direkt im Browser über [GitHub Pages](https://nottw1st.github.io/Bycs-Messenger-but-better/) erreichbar.
 
 ## Lokal starten
 
