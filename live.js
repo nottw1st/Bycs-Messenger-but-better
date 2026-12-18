@@ -1,6 +1,7 @@
 import { installAccountSettings } from "./account-settings.js";
 import { createMessageRecovery } from "./message-recovery.js";
-import { createClient, ClientEvent, RoomEvent, MatrixEventEvent, SyncState } from "matrix-js-sdk";
+import { createMessageActions } from "./message-actions.js";
+import { createClient, ClientEvent, RoomEvent, RoomMemberEvent, MatrixEventEvent, SyncState } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
 
 const server = "https://matrix.messenger.bycs.de";
@@ -32,6 +33,9 @@ const recovery = createMessageRecovery(() => trusted ? client : null,render);
 $("recover-chat").onclick = recovery.open;
 let sending = false;
 let receiptInFlight = false;
+const sentReceipts = new Map();
+let typingRoom, typingTimer, lastTyping = 0;
+let typingRequest = Promise.resolve();
 let releaseDeviceLock;
 const drafts = new Map();
 const callback = new URL(location.pathname, location.origin);
@@ -95,6 +99,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  stopTyping();
   try { client?.stopClient(); }
   finally {
     releaseDeviceLock?.();
@@ -131,6 +136,44 @@ function canWrite() {
     active.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm === "m.megolm.v1.aes-sha2" &&
     active.currentState.maySendEvent("m.room.encrypted",client.getUserId());
 }
+function sendTyping(room, typing) {
+  const session = client;
+  typingRequest = typingRequest.then(() => session.sendTyping(room.roomId,typing,15000)).catch(() => {});
+}
+function stopTyping() {
+  clearTimeout(typingTimer);
+  if (typingRoom) sendTyping(typingRoom,false);
+  typingRoom = null;
+  lastTyping = 0;
+}
+function renderTyping() {
+  const indicator = $("typing");
+  const names = active?.getJoinedMembers()
+    .filter(member => member.typing && member.userId !== client.getUserId())
+    .map(member => member.name || member.userId) || [];
+  const text = names.length > 3
+    ? `${names.slice(0,2).join(", ")} und ${names.length - 2} weitere schreiben …`
+    : names.length ? `${new Intl.ListFormat("de").format(names)} ${names.length === 1 ? "schreibt" : "schreiben"} …` : "";
+  if (indicator.textContent === text) return;
+  const pane = $("thread");
+  const follow = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
+  indicator.hidden = !text;
+  indicator.textContent = text;
+  if (follow) pane.scrollTop = pane.scrollHeight;
+}
+$("draft").addEventListener("input",() => {
+  if (!canWrite() || !$("draft").value.trim()) { stopTyping(); return; }
+  const now = performance.now();
+  if (typingRoom !== active || now - lastTyping >= 4000) {
+    typingRoom = active;
+    lastTyping = now;
+    sendTyping(active,true);
+  }
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(stopTyping,5000);
+});
+$("draft").addEventListener("blur",stopTyping);
+document.addEventListener("visibilitychange",() => { if (document.hidden) stopTyping(); });
 function initials(name) {
   return name.trim().split(/\s+/).slice(0,2).map(word => [...word][0]).join("").toUpperCase();
 }
@@ -141,6 +184,7 @@ const decorateVip = window.createVipPreferences(
   () => client.getRooms().filter(visibleRoom).flatMap(room => room.getJoinedMembers()
     .filter(member => member.userId !== client.getUserId()).map(member => [member.userId,member.name || member.userId])),
   render);
+const messageActions = createMessageActions(node,() => trusted ? client : null,() => active,render,status);
 function render() {
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
   $("rooms").replaceChildren();
@@ -167,6 +211,7 @@ function render() {
     if (count) btn.append(node("span","count",count));
     btn.setAttribute("aria-current",String(room === active));
     btn.onclick = () => {
+      stopTyping();
       if (active) drafts.set(active.roomId,$("draft").value);
       active = room;
       $("draft").value = drafts.get(room.roomId) || "";
@@ -188,21 +233,23 @@ function render() {
     document.body.classList.remove("open");
   }
   if (!rooms.includes(active)) active = null;
+  if (typingRoom && (typingRoom !== active || !canWrite())) stopTyping();
   $("name").textContent = active?.name || "Chat auswählen";
   $("icon").hidden = !active;
   $("icon").textContent = active ? initials(active.name) : "";
   $("draft").disabled = !canWrite();
   $("send").disabled = !canWrite() || sending;
   const pane = $("thread");
+  renderTyping();
   const timeline = active?.getLiveTimeline().getEvents() || [];
   $("recover-chat").hidden = !timeline.some(event => event.isDecryptionFailure());
   const follow = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
   const top = pane.scrollTop;
   pane.replaceChildren();
+  const members = active?.getJoinedMembers() || [];
+  const receipts = members.map(member => active.getEventReadUpTo(member.userId,true));
+  messageActions.updateReaders(active,members,receipts);
   if (!active) return;
-  const recipients = active.getJoinedMembers().filter(m => m.userId !== client.getUserId());
-  const receipts = recipients.map(m => active.getEventReadUpTo(m.userId,true));
-  const allMembersKnown = recipients.length > 0 && recipients.length + 1 === active.getJoinedMemberCount();
   for (const event of timeline) {
     if (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted()) continue;
     const id = event.getSender();
@@ -217,16 +264,8 @@ function render() {
       ? "Der Schlüssel für diese Nachricht fehlt auf diesem Gerät."
       : event.getContent().body || "Verschlüsselte Nachricht";
     const meta = node("div","meta",new Date(event.getTs()).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
-    if (own) {
-      const read = !event.status && allMembersKnown && receipts.every(receipt =>
-        receipt && (active.compareEventOrdering(receipt,event.getId()) ?? -1) >= 0);
-      const ticks = node("span",read ? "ticks read" : "ticks",event.status ? "…" : read ? "✓✓" : "✓");
-      ticks.title = event.status ? "Wartet auf Bestätigung" : read ? "Von allen gelesen" : "Gesendet";
-      ticks.setAttribute("role","img");
-      ticks.setAttribute("aria-label",ticks.title);
-      meta.append(ticks);
-    }
     bubble.append(row,node("p","body",body),meta);
+    messageActions.append(active,event,members,receipts,bubble,meta);
     pane.append(bubble);
   }
   pane.scrollTop = follow ? pane.scrollHeight : top;
@@ -236,24 +275,39 @@ async function markRead() {
   const pane = $("thread");
   if (!active || !trusted || receiptInFlight || document.getElementById("settings")?.open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
-  const lastId = pane.lastElementChild?.dataset.eventId;
-  if (!lastId) return;
-  const event = active.findEventById(lastId);
-  if (!event || event.status || event.getSender() === client.getUserId() ||
-      active.hasUserReadEvent(client.getUserId(),event.getId())) return;
+  const room = active;
+  const userId = client.getUserId();
+  const event = [...pane.children].findLast(bubble => {
+    const message = room.findEventById(bubble.dataset.eventId);
+    return message && !message.status && message.getSender() !== userId;
+  });
+  if (!event) return;
+  const eventId = event.dataset.eventId;
+  const type = document.documentElement.dataset.receipt === "private" ? "m.read.private" : "m.read";
+  const key = room.roomId + "|" + type;
+  const markers = [room.getReadReceiptForUserId(userId,true,type)?.eventId,sentReceipts.get(key)];
+  if (markers.some(id => id && (room.compareEventOrdering(id,eventId) ?? -1) >= 0)) return;
   receiptInFlight = true;
-  try { await client.sendReadReceipt(event,document.documentElement.dataset.receipt === "private" ? "m.read.private" : "m.read"); }
+  try {
+    await client.sendReadReceipt(room.findEventById(eventId),type);
+    sentReceipts.set(key,eventId);
+    requestAnimationFrame(markRead);
+  }
   catch { status("Lesestatus konnte noch nicht synchronisiert werden."); }
   finally { receiptInFlight = false; }
 }
 $("thread").onscroll = markRead;
 document.addEventListener("visibilitychange",markRead);
-$("back").onclick = () => document.body.classList.remove("open");
-document.querySelector("form").onsubmit = async e => {
+$("back").onclick = () => {
+  stopTyping();
+  document.body.classList.remove("open");
+};
+$("composer").onsubmit = async e => {
   e.preventDefault();
   const room = active;
   const text = $("draft").value;
   if (!canWrite() || sending || !text.trim()) return;
+  stopTyping();
   sending = true;
   render();
   try {
@@ -455,6 +509,11 @@ async function start() {
   client.on("userTrustStatusChanged",id => { if (id === auth.userId) trustChanged(); });
   client.on(RoomEvent.Timeline,refresh);
   client.on(RoomEvent.Receipt,refresh);
+  client.on(RoomEvent.Redaction,refresh);
+  client.on(RoomEvent.LocalEchoUpdated,refresh);
+  client.on(RoomMemberEvent.Typing,(_event,member) => {
+    if (member.roomId === active?.roomId) renderTyping();
+  });
   client.on(MatrixEventEvent.Decrypted,refresh);
   await client.startClient({initialSyncLimit:40});
 }

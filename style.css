@@ -283,3 +283,35 @@ html[data-palette] .brand .logo { background:none;box-shadow:none }
 html .row[data-vip] {color:var(--vip)}
 html[data-palette=dark] .row[data-vip] {color:var(--vip-dark)}
 .vip-tag { font-size:.75em;border:1px solid currentColor;border-radius:20px;padding:0 6px;max-width:100%;overflow-wrap:anywhere }
+.row[data-vip=red] { --vip:#a52035;--vip-dark:#ffa6af }
+.row[data-vip=coral] { --vip:#a43b29;--vip-dark:#ffa997 }
+.row[data-vip=orange] { --vip:#933b04;--vip-dark:#ffb375 }
+.row[data-vip=gold] { --vip:#785700;--vip-dark:#ffdc76 }
+.row[data-vip=lime] { --vip:#4e690b;--vip-dark:#c4e580 }
+.row[data-vip=green] { --vip:#27622a;--vip-dark:#a7df9d }
+.row[data-vip=mint] { --vip:#08644b;--vip-dark:#95ecc6 }
+.row[data-vip=cyan] { --vip:#0b647c;--vip-dark:#93e5ff }
+.row[data-vip=indigo] { --vip:#4741a0;--vip-dark:#bdb9ff }
+.row[data-vip=plum] { --vip:#873488;--vip-dark:#f0b5ed }
+.row[data-vip=brown] { --vip:#75452d;--vip-dark:#eac1a3 }
+.row[data-vip=gray] { --vip:#4d5663;--vip-dark:#c5cbd6 }
+
+#typing { margin:0 clamp(16px,4vw,48px) 5px; font-size:.85em; font-weight:600 }
+html[data-glass] .meta button {
+  display:inline-grid; place-items:center; min-width:28px; min-height:28px;
+  padding:0 4px; background:transparent; box-shadow:none; border:0;
+  color:inherit; font-size:14px; letter-spacing:normal; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html[data-palette] .meta .ticks.read { color:#0867b6; letter-spacing:-.38em; padding-inline-end:.65em }
+html[data-palette=dark] .meta .ticks.read { color:#83caff }
+.message-reactions { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px }
+.message-reactions .reaction-chip { min-height:32px; padding:2px 8px; font-size:13px }
+html[data-glass] .message-reactions .reaction-chip[aria-pressed=true] {
+  color:var(--link,#165a91); border:1px solid currentColor;
+}
+.emoji-picker { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+.emoji-picker button { padding:0; font-size:21px }
+#message-details { background:var(--settings-bg,#f7faf8); width:min(340px,90vw) }
+#message-details .custom-reaction { margin:10px 0; gap:4px; padding:0; box-shadow:none; background:none }
+.custom-reaction input { min-width:0; width:100% }
+.reader-list { max-height:40dvh; overflow:auto; padding-inline-start:24px }

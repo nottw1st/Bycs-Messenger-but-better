@@ -238,14 +238,29 @@
 })();
 // VIP assignments stay in this browser, scoped to the current account.
 window.createVipPreferences = function(getScope,getPeople,refresh) {
-  const colors = {violet:"Violett",blue:"Blau",pink:"Pink",amber:"Bernstein",teal:"Türkis"};
-  let scope, entries = new Map();
+  const colors = {
+    violet:"Violett", blue:"Blau", pink:"Pink", amber:"Bernstein", teal:"Türkis",
+    red:"Rot", coral:"Koralle", orange:"Orange", gold:"Gold", lime:"Limette",
+    green:"Grün", mint:"Minze", cyan:"Hellblau", indigo:"Indigo", plum:"Pflaume",
+    brown:"Braun", gray:"Grau"
+  };
+  const roleKey = ({tag,color}) => JSON.stringify([tag.toLocaleLowerCase("de"),color]);
+  let scope, entries = new Map(), roles = new Map();
   function load() {
     const next = getScope();
     if (scope === next) return;
     scope = next;
-    try { entries = new Map(JSON.parse(localStorage.getItem("bycs.vips."+scope)) || []); }
-    catch { entries = new Map(); }
+    try {
+      const saved = scope && JSON.parse(localStorage.getItem("bycs.vips."+scope));
+      entries = new Map(Array.isArray(saved) ? saved : saved?.entries);
+      roles = new Map(saved?.roles);
+      for (const {tag,color} of entries.values()) {
+        if (tag && Object.hasOwn(colors,color)) {
+          const role = {tag,color};
+          if (!roles.has(roleKey(role))) roles.set(roleKey(role),role);
+        }
+      }
+    } catch { entries = new Map(); roles = new Map(); }
   }
   window.addEventListener("bycs-settings-page",({detail:{category,section}}) => {
     if (category !== "Persönliche VIPs" || !getScope()) return;
@@ -268,6 +283,7 @@ window.createVipPreferences = function(getScope,getPeople,refresh) {
     for (const [id,name] of [...people].sort((a,b)=>a[1].localeCompare(b[1],"de"))) {
       person.add(new Option(name === id ? name : name+" · "+id,id));
     }
+    const preset = field("Gespeicherte Rolle","select");
     const color = field("Namensfarbe","select");
     for (const [value,name] of Object.entries(colors)) color.add(new Option(name,value));
     const tag = field("Nametag (optional)","input");
@@ -275,22 +291,45 @@ window.createVipPreferences = function(getScope,getPeople,refresh) {
     const save = document.createElement("button"), remove = document.createElement("button"), status = document.createElement("p");
     save.textContent = "VIP speichern"; remove.textContent = "VIP entfernen"; status.setAttribute("role","status");
     section.append(save,remove,status);
+    function showRoles() {
+      preset.replaceChildren(new Option("Eigene Markierung",""));
+      for (const [id,role] of [...roles].sort((a,b) => a[1].tag.localeCompare(b[1].tag,"de"))) {
+        preset.add(new Option(role.tag+" · "+colors[role.color],id));
+      }
+    }
+    function syncPreset() {
+      const current = roleKey({tag:tag.value.trim(),color:color.value});
+      preset.value = roles.has(current) ? current : "";
+    }
+    preset.onchange = () => {
+      const role = roles.get(preset.value);
+      if (role) { tag.value = role.tag; color.value = role.color; }
+      else { tag.value = ""; color.value = "violet"; }
+      status.textContent = "";
+    };
+    tag.oninput = color.onchange = syncPreset;
     function select() {
       const vip = entries.get(person.value);
       color.value = vip?.color || "violet"; tag.value = vip?.tag || "";
+      syncPreset();
       remove.disabled = !vip; status.textContent = "";
     }
     function update(value) {
       const next = new Map(entries);
+      const nextRoles = new Map(roles);
       if (value) next.set(person.value,value); else next.delete(person.value);
-      try {localStorage.setItem("bycs.vips."+scope,JSON.stringify([...next]));}
+      if (value?.tag) {
+        const role = {tag:value.tag,color:value.color};
+        nextRoles.set(roleKey(role),role);
+      }
+      try {localStorage.setItem("bycs.vips."+scope,JSON.stringify({entries:[...next],roles:[...nextRoles]}));}
       catch {status.textContent = "Speichern auf diesem Gerät fehlgeschlagen."; return;}
-      entries = next; refresh(); select();
+      entries = next; roles = nextRoles; refresh(); showRoles(); select();
       status.textContent = value ? "VIP gespeichert." : "VIP entfernt.";
     }
     save.onclick = () => update({name:people.get(person.value),color:color.value,tag:tag.value.trim()});
     remove.onclick = () => update(null);
-    person.onchange = select; select();
+    person.onchange = select; showRoles(); select();
   });
   return function decorate(row,id) {
     load();
