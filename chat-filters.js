@@ -95,8 +95,9 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 v_point;
+uniform sampler2D u_labels;
 uniform vec2 u_size, u_rail, u_light;
-uniform vec2 u_tones;
+uniform vec3 u_tones;
 uniform vec4 u_lens;
 uniform float u_held;
 
@@ -126,6 +127,10 @@ void main() {
   float railEdge = exp(-abs(railDistance + .8) * 1.12);
   float material = mix(u_tones.y, u_tones.x, insideRail);
   material = mix(material, mix(.23, .86, step(.5, u_tones.x)), railEdge * .23);
+  vec2 uv = samplePoint / u_rail;
+  float insideTexture = step(0., uv.x) * step(0., uv.y) * step(uv.x, 1.) * step(uv.y, 1.);
+  float ink = texture2D(u_labels, uv).a * insideTexture * u_held;
+
   // Grazing angles reflect more light. Two directional sources keep the rim achromatic.
   float fresnel = .0204 + .9796 * pow(1. - normal.z, 5.);
   vec2 topDirection = normalize(vec2(u_light.x, -1. + u_light.y * .35));
@@ -144,17 +149,9 @@ void main() {
   material = mix(material, 1., reflection);
   material *= 1. - daylight * outerEdge * (.31 + .09 * bottom - .07 * top);
   material = mix(material, 1., daylight * crest * (.45 + .35 * top));
-  // The lens paints the rim below the unchanged HTML labels.
-  float side = abs(rimDirection.x);
-  float innerRim = exp(-pow(abs(depth - 3.2) / 1.25, 2.));
-  float rimAlpha = innerRim * smoothstep(1.4, 2.7, depth) *
-    (.29 + .14 * side + .20 * top + .13 * bottom);
-  float edgeTone = mix(.84, .26, daylight);
-  material = mix(material, edgeTone, outerEdge * (.56 + .36 * side));
-  material = mix(material, 1., crest * (.16 + .18 * side));
-
-  float alpha = rimAlpha * smoothstep(-.8, .65, depth);
-  gl_FragColor = vec4(vec3(material * alpha), alpha);
+  material = mix(material, u_tones.z, ink);
+  float alpha = smoothstep(-.7, .7, depth) * mix(.91, 1., u_held);
+  gl_FragColor = vec4(vec3(material), alpha);
 }`;
 function compile(gl, type, source) {
     const shader = gl.createShader(type);
@@ -165,25 +162,69 @@ function compile(gl, type, source) {
     gl.deleteShader(shader);
     return null;
 }
+function drawLabels(context, rail, buttons) {
+    const railBox = rail.getBoundingClientRect();
+    const left = railBox.left + rail.clientLeft;
+    const top = railBox.top + rail.clientTop;
+    for (const button of buttons){
+        const text = button.querySelector('span');
+        const icon = button.querySelector('svg');
+        if (text) {
+            const box = text.getBoundingClientRect();
+            const font = getComputedStyle(text);
+            context.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
+            const metrics = context.measureText(text.textContent);
+            const baseline = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2 || parseFloat(font.fontSize) * .28;
+            context.textAlign = 'center';
+            context.fillText(text.textContent, box.left - left + box.width / 2, box.top - top + box.height / 2 + baseline);
+        }
+        if (icon) {
+            const box = icon.getBoundingClientRect();
+            const view = icon.viewBox.baseVal;
+            if (!view.width || !view.height) continue;
+            context.save();
+            context.translate(box.left - left, box.top - top);
+            context.scale(box.width / view.width, box.height / view.height);
+            context.lineWidth = Number(icon.getAttribute('stroke-width')) || 1.7;
+            context.lineCap = 'round';
+            context.lineJoin = 'round';
+            for (const shape of icon.querySelectorAll('path, circle')){
+                if (shape.tagName === 'path') {
+                    context.stroke(new Path2D(shape.getAttribute('d') ?? ''));
+                } else {
+                    const circle = shape;
+                    context.beginPath();
+                    context.arc(circle.cx.baseVal.value, circle.cy.baseVal.value, circle.r.baseVal.value, 0, 2 * Math.PI);
+                    context.stroke();
+                }
+            }
+            context.restore();
+        }
+    }
+}
 function createWaterLens(canvas,renderCanvas) {
-    const surface = canvas.getContext("2d",{alpha:true});
+    const surface = canvas.getContext('2d',{alpha:true});
     const gl = renderCanvas.getContext('webgl', {
         alpha: true,
         antialias: false,
-        premultipliedAlpha: true
+        premultipliedAlpha: false
     });
-    if (!surface || !gl?.getContextAttributes()?.alpha) return undefined;
+    const labels = document.createElement('canvas');
+    const context = labels.getContext('2d');
+    if (!surface || !gl?.getContextAttributes()?.alpha || !context) return undefined;
     const vertex = compile(gl, gl.VERTEX_SHADER, vertexShader);
     const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentShader);
     const program = gl.createProgram();
     const buffer = gl.createBuffer();
+    const texture = gl.createTexture();
     const dispose = ()=>{
         gl.deleteShader(vertex);
         gl.deleteShader(fragment);
         gl.deleteProgram(program);
         gl.deleteBuffer(buffer);
+        gl.deleteTexture(texture);
     };
-    if (!vertex || !fragment || !program || !buffer) {
+    if (!vertex || !fragment || !program || !buffer || !texture) {
         dispose();
         return undefined;
     }
@@ -209,7 +250,11 @@ function createWaterLens(canvas,renderCanvas) {
     const position = gl.getAttribLocation(program, 'a_position');
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     canvas.style.setProperty('--water-margin', `${margin}px`);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const size = gl.getUniformLocation(program, 'u_size');
     const railSize = gl.getUniformLocation(program, 'u_rail');
     const tones = gl.getUniformLocation(program, 'u_tones');
@@ -217,22 +262,28 @@ function createWaterLens(canvas,renderCanvas) {
     const light = gl.getUniformLocation(program, 'u_light');
     const held = gl.getUniformLocation(program, 'u_held');
     return {
-        sync (rail) {
+        sync (rail, buttons) {
             const width = rail.clientWidth;
             const height = rail.clientHeight;
             if (!width || !height) return;
             const density = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5));
+            const labelDensity = Math.min(4, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(width, height));
             const outputWidth = width + margin * 2;
             const outputHeight = height + margin * 2;
+            labels.width = Math.ceil(width * labelDensity);
+            labels.height = Math.ceil(height * labelDensity);
+            context.setTransform(labels.width / width, 0, 0, labels.height / height, 0, 0);
+            drawLabels(context, rail, buttons);
             renderCanvas.width = canvas.width = Math.ceil(outputWidth * density);
             renderCanvas.height = canvas.height = Math.ceil(outputHeight * density);
-            surface.globalCompositeOperation = "copy";
+            surface.globalCompositeOperation = 'copy';
             gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, labels);
             gl.uniform2f(size, outputWidth, outputHeight);
             gl.uniform2f(railSize, width, height);
             const css = getComputedStyle(rail);
             const tone = (property)=>Number(css.getPropertyValue(property)) / 255;
-            gl.uniform2f(tones, tone('--nav-rail-tone'), tone('--nav-frame-tone'));
+            gl.uniform3f(tones, tone('--nav-rail-tone'), tone('--nav-frame-tone'), tone('--nav-ink-tone'));
         },
         paint (pose, dragging) {
             gl.clear(gl.COLOR_BUFFER_BIT);
@@ -240,7 +291,7 @@ function createWaterLens(canvas,renderCanvas) {
             gl.uniform2f(light, (pose[4] - 50) / 53, pose[5] / 28);
             gl.uniform1f(held, Number(dragging));
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            // Present alpha through a 2D surface, not a WebGL compositor layer.
+            // Composite the original Untis shader through 2D for dark-mode compatibility.
             surface.drawImage(renderCanvas,0,0);
         },
         dispose
@@ -298,22 +349,6 @@ const thumb = rail.querySelector(".filter-thumb");
 const canvas = rail.querySelector("canvas");
 const renderCanvas = document.createElement("canvas");
 const buttons = new Map([...rail.querySelectorAll("button")].map(b => [b.value,b]));
-const refractionFilters = document.createElementNS("http://www.w3.org/2000/svg","svg");
-refractionFilters.setAttribute("aria-hidden","true");
-refractionFilters.setAttribute("width","0");
-refractionFilters.setAttribute("height","0");
-refractionFilters.style.position = "absolute";
-rail.append(refractionFilters);
-const refractedLabels = [...buttons.values()].map((button,i) => {
-    const id = "chat-label-refraction-" + i;
-    refractionFilters.insertAdjacentHTML("beforeend",`
-      <filter id="${id}" x="-24%" y="-50%" width="148%" height="200%" color-interpolation-filters="sRGB">
-        <feTurbulence baseFrequency=".047 .13" numOctaves="1" seed="12" result="ripple"/>
-        <feDisplacementMap in="SourceGraphic" in2="ripple" scale="0" xChannelSelector="R" yChannelSelector="G"/>
-        <feGaussianBlur stdDeviation=".27"/>
-      </filter>`);
-    return {text:button.querySelector("span"),id,map:refractionFilters.lastElementChild.querySelector("feDisplacementMap")};
-});
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const flat = matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)");
 let glass, useOptics, optics, drag, lastPose, skipClick, segments;
@@ -334,19 +369,6 @@ const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
     canvas.style.clipPath = `inset(${clipY}px calc(100% - ${clipX + width}px) calc(100% - ${clipY + h}px) ${clipX}px round ${Math.min(width,h) / 2}px)`;
     thumb.style.setProperty("--lens-light-x",lx+"%");
     thumb.style.setProperty("--lens-light-y",ly+"%");
-    for (const label of refractedLabels) {
-        // Warp the original glyphs when either rim crosses the label.
-        // The layout stays at its original font size in both themes.
-        const overlap = Math.max(0,Math.min(left+width,label.right)-Math.max(left,label.left));
-        const covered = overlap / (label.right-label.left || 1);
-        const strength = glass && !reduceMotion.matches ? 24 * covered * (1-covered) : 0;
-        if (strength > .15) {
-            label.map.setAttribute("scale",strength.toFixed(1));
-            label.text.style.filter = `url(#${label.id})`;
-        } else {
-            label.text.style.removeProperty("filter");
-        }
-    }
     optics?.paint(pose,Boolean(drag?.moved) && !reduceMotion.matches);
 });
 function position(s,pose,immediate=false) {
@@ -359,16 +381,11 @@ function measure() {
     const origin = box.left + rail.clientLeft;
     leftLimit = Math.max(-margin + 3, clip.left - origin + 5);
     rightLimit = Math.min(rail.clientWidth + margin - 3, clip.right - origin - 5);
-    for (const label of refractedLabels) {
-        const rect = label.text.getBoundingClientRect();
-        label.left = rect.left - origin;
-        label.right = rect.right - origin;
-    }
     segments = [...buttons].map(([tab,b]) => {
         const rect = b.getBoundingClientRect();
         return {tab,left:rect.left-box.left-rail.clientLeft,top:rect.top-box.top-rail.clientTop,width:rect.width,height:rect.height};
     });
-    optics?.sync(rail);
+    optics?.sync(rail,buttons.values());
     if (!drag || !lastPose) position(segments.find(s=>s.tab===selected),undefined,true);
     else optics?.paint(lastPose,drag.moved && !reduceMotion.matches);
 }

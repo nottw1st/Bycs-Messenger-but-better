@@ -167,7 +167,7 @@ function render() {
     window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,room.name,render);
   }
   if (trusted && !$("rooms").childElementCount) $("rooms").append(node("small","","Keine passenden Chats"));
-  document.title = (total ? "(" + total + ") " : "") + "custom bycs messanger client · Live";
+  document.title = (total ? "(" + total + ") " : "") + "BycS Messanger";
   if (total && document.documentElement.dataset.badge !== "off") navigator.setAppBadge?.(total).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
   if (active && hiddenChats.has(active.roomId) !== (filter === "hidden")) {

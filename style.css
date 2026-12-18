@@ -123,13 +123,13 @@ footer a,footer button { font-size:13px; color:#255442 }
 form { background:#fffffff5; margin:0 clamp(12px,3vw,34px) max(16px,env(safe-area-inset-bottom)); box-shadow:0 2px 12px #3a50351c,inset 0 0 0 1px #b6c4b566 }
 form textarea { background:transparent; border:0; resize:none }
 #send { background:linear-gradient(145deg,#238f75,#096650); box-shadow:inset 0 1px 1px #c7f7de77,0 1px 4px #154e3c28 }
-.chat-filters { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:3px; margin-top:11px; background:#eef1ef; border-radius:999px; --nav-rail-tone:239; --nav-frame-tone:255 }
+.chat-filters { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:3px; margin-top:11px; background:rgb(var(--nav-rail-tone) var(--nav-rail-tone) var(--nav-rail-tone)); border-radius:999px; --nav-rail-tone:244; --nav-frame-tone:255; --nav-ink-tone:32 }
 .chat-filters button { z-index:2; padding:0 3px; min-height:44px; font-size:13px; background:transparent; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none }
 .chat-filters button[aria-pressed=true] { color:#164d3b; cursor:grab }
 .chat-filters button:active { transform:none }
 .filter-thumb { position:absolute; z-index:4; pointer-events:none; border-radius:999px; background:transparent; box-shadow:inset 0 0 0 1px #79858f66 }
 .chat-filters[data-optics] .filter-thumb {
-  box-shadow:inset 0 0 0 1px #52616f38, inset 0 1.5px 1px #ffffff70, 0 1px 2px #1118271a;
+  box-shadow:0 0 0 .5px rgb(0 0 0 / 15%),0 2px 7px rgb(0 0 0 / 17%);
 }
 [data-palette=dark] .chat-filters .filter-thumb {
   box-shadow:inset 0 0 0 1px #ffffff42;
@@ -140,8 +140,14 @@ form textarea { background:transparent; border:0; resize:none }
 }
 .chat-filters canvas { display:none; position:absolute; pointer-events:none; z-index:1; top:calc(-1 * var(--water-margin)); left:calc(-1 * var(--water-margin)); width:calc(100% + 2 * var(--water-margin)); height:calc(100% + 2 * var(--water-margin)) }
 .chat-filters[data-optics] canvas { display:block }
-[data-palette=dark] .chat-filters[data-optics] .filter-thumb { background:transparent }
+[data-palette=dark][data-glass=on] .chat-filters[data-optics] .filter-thumb {
+  background:transparent;
+  box-shadow:0 2px 6px rgb(0 0 0 / 17%);
+}
 .chat-filters button span { position:relative; z-index:2 }
+@media (prefers-reduced-motion:no-preference) {
+  .chat-filters[data-dragging=true][data-optics] canvas { z-index:3 }
+}
 @media (max-width:680px) { aside { padding-top:max(18px,env(safe-area-inset-top)) } }
 @media(max-height:520px) { aside { overflow:auto } #rooms { flex:none; overflow:visible } }
 @media(prefers-contrast:more),(forced-colors:active) { .chat-filters button[aria-pressed=true] { outline:2px solid currentColor; outline-offset:-3px } }
@@ -185,7 +191,7 @@ footer :is(a,button),dialog button,#send,#back { transition:box-shadow .14s ease
 [data-palette=dark] :is(.summary small,small,#status,.meta,.ticks) { color:#c5c6cb }
 [data-palette=dark] .read { color:#72c6ff }
 [data-palette=dark] :is(.row,footer a,footer button) { color:#dadbe0 }
-[data-palette=dark] .chat-filters { --nav-frame-tone:36; --nav-rail-tone:53 }
+[data-palette=dark] .chat-filters { --nav-frame-tone:15; --nav-rail-tone:26; --nav-ink-tone:246 }
 [data-palette=dark] .chat-filters button { color:#eaf1ed }
 [data-palette=dark] #chat { background-image:none }
 @media(max-width:640px) {
@@ -208,7 +214,8 @@ html[data-size] :is(#thread .body,#draft,.summary strong,#search,#settings-pane 
 html[data-size] .summary small { font-size:calc(var(--copy-size) * .81) }
 :root[data-palette=dark] { --paper:#101114;--outgoing:#363941;--settings-bg:#212226;--picked:#3b3d43;--link:#b4d2ff;--surface-glass:linear-gradient(140deg,#55555d41,#24252b32);--glass:var(--surface-glass);--rim:inset 0 1px 1px #ffffff38,inset 0 -1px 1px #ffffff12,0 2px 8px #0003;color:#f1f1f3;background:#101114 }
 html[data-palette=dark] :is(aside,dialog,.date,.bubble:not(.own)) { background:#212226;border-color:#494a51;color:#f2f2f4 }
-html[data-palette=dark] :is(.room,#search,textarea,.chat-filters) { background:#292a2f;color:#f0f0f3 }
+html[data-palette=dark] :is(.room,#search,textarea) { background:#292a2f;color:#f0f0f3 }
+html[data-palette=dark] .chat-filters { background:#1a1a1a }
 html[data-palette=dark] .room[aria-current=true],html[data-palette=dark] .room:hover {background:#3a3b42}
 html[data-palette=dark] :is(small,#status,.summary small,.meta,.ticks) {color:#bfc1cb}
 html[data-palette=dark] :is(.row,.account-actions button,.account-actions a) {color:#d0d6ed}
