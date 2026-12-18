@@ -315,3 +315,41 @@ html[data-glass] .message-reactions .reaction-chip[aria-pressed=true] {
 #message-details .custom-reaction { margin:10px 0; gap:4px; padding:0; box-shadow:none; background:none }
 .custom-reaction input { min-width:0; width:100% }
 .reader-list { max-height:40dvh; overflow:auto; padding-inline-start:24px }
+
+#chat[data-thread-mode] #back { display:grid; place-items:center; flex:none }
+.chat-heading { min-width:0 }
+.chat-heading :is(h2,small) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.chat-heading small:not([hidden]) { display:block }
+#open-threads:not([hidden]) { margin-inline-start:auto; font-size:13px }
+#recover-chat:not([hidden]) + #open-threads { margin-inline-start:0 }
+.thread-root { border-inline-start:3px solid var(--link,#286cb1); margin-bottom:22px }
+.thread-link, .thread-history { min-height:36px; margin-top:6px; padding:3px 12px; font-size:13px; color:var(--link,#205994) }
+.thread-history { display:block; margin:0 auto 15px }
+.thread-notice { text-align:center; font-size:14px }
+.thread-list-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; width:100%; margin-bottom:8px; padding:12px 15px; border-radius:14px; text-align:start }
+.thread-list-row span { grid-row:2; color:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.thread-list-row small { grid-column:2; grid-row:1; color:var(--link,#205994) }
+.mention { display:inline; padding:.04em .38em; border-radius:.6em; background:#296dba26; color:#154d86; font-weight:650; -webkit-box-decoration-break:clone; box-decoration-break:clone }
+html[data-palette=dark] .mention { background:#7ab8ff29; color:#c1ddff }
+.reply-quote, #reply-preview:not([hidden]) { border-inline-start:3px solid var(--link,#286cb1); border-radius:8px; background:#6284ac20; padding:6px 9px; font-size:13px }
+.reply-quote { margin:5px 0 }
+.reply-quote span, #reply-text { display:block; margin:2px 0 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#reply-preview:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 clamp(12px,3vw,34px) 5px }
+#reply-preview > div { min-width:0 }
+#cancel-reply { min-height:32px; width:32px; padding:0; flex:none }
+.meta .message-more { font-size:18px }
+#message-details[data-mode=menu] { padding:16px; max-height:calc(100dvh - 16px); overscroll-behavior:contain }
+#message-details[data-mode=menu] h2 { font-size:17px }
+#message-details.positioned-menu { position:fixed; inset:auto; left:var(--menu-x); top:var(--menu-y); margin:0 }
+#message-details.positioned-menu::backdrop { background:#0b152424 }
+.message-menu-preview { padding:8px 10px; border-inline-start:2px solid var(--link,#286cb1); background:#6284ac20; border-radius:8px; font-size:13px }
+.message-menu-preview p { margin:3px 0 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.message-emoji-strip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:10px 0 }
+.message-emoji-strip button { padding:0; min-height:38px; font-size:19px }
+.message-menu-options { display:grid; gap:3px; margin:8px 0 }
+.message-menu-option { display:flex; align-items:center; gap:11px; text-align:start; border-radius:9px; min-height:39px }
+.message-menu-option > :first-child { width:20px; text-align:center; font-size:18px }
+@media(pointer:coarse) {
+  .bubble { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none }
+  #message-details[data-mode=menu] { inset:auto 0 0; margin:0 auto; width:min(440px,100%); max-width:none; border-radius:22px 22px 0 0; padding-bottom:max(16px,env(safe-area-inset-bottom)) }
+}

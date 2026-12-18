@@ -1,7 +1,8 @@
 import { installAccountSettings } from "./account-settings.js";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
-import { createClient, ClientEvent, RoomEvent, RoomMemberEvent, MatrixEventEvent, SyncState } from "matrix-js-sdk";
+import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
+import { createClient, ClientEvent, RoomEvent, RoomMemberEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
 
 const server = "https://matrix.messenger.bycs.de";
@@ -28,6 +29,8 @@ const previousRememberedSessionKey = location.hostname === "nottw1st.github.io" 
 const rememberChoiceKey = "custom-bycs.remember";
 let client;
 let active;
+let threadId = null, threadBrowser = false;
+let mainScroll = null;
 let trusted = false;
 const recovery = createMessageRecovery(() => trusted ? client : null,render);
 $("recover-chat").onclick = recovery.open;
@@ -38,6 +41,8 @@ let typingRoom, typingTimer, lastTyping = 0;
 let typingRequest = Promise.resolve();
 let releaseDeviceLock;
 const drafts = new Map();
+const replies = new Map();
+const threadDirectory = new Map();
 const callback = new URL(location.pathname, location.origin);
 const params = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, "", callback.pathname);
@@ -132,9 +137,114 @@ function visibleRoom(room) {
     !room.currentState.getStateEvents("m.room.hashed_pin","")?.getContent().pin;
 }
 function canWrite() {
-  return trusted && visibleRoom(active) &&
+  return trusted && !threadBrowser && visibleRoom(active) &&
     active.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm === "m.megolm.v1.aes-sha2" &&
     active.currentState.maySendEvent("m.room.encrypted",client.getUserId());
+}
+function draftKey(room = active, root = threadId) {
+  return JSON.stringify([room?.roomId,root]);
+}
+function saveDraft() {
+  if (active && !threadBrowser) drafts.set(draftKey(),$("draft").value);
+  stopTyping();
+}
+function restoreDraft() {
+  $("draft").value = threadBrowser ? "" : drafts.get(draftKey()) || "";
+}
+function setRoom(room) {
+  saveDraft();
+  for (const event of [ThreadEvent.Update,ThreadEvent.New,ThreadEvent.Delete]) {
+    active?.off(event,queueRender);
+    room?.on(event,queueRender);
+  }
+  active = room;
+  threadId = null;
+  threadBrowser = false;
+  mainScroll = null;
+  restoreDraft();
+}
+let renderScheduled = false;
+function queueRender() {
+  if (renderScheduled) return;
+  renderScheduled = true;
+  requestAnimationFrame(() => { renderScheduled = false; render(); });
+}
+function openThread(event) {
+  if (!threadId && !threadBrowser) mainScroll = $("thread").scrollTop;
+  saveDraft();
+  threadBrowser = false;
+  threadId = event.getId();
+  if (!active.getThread(threadId)) active.createThread(threadId,event,[],false);
+  client.decryptEventIfNeeded(event).catch(() => {});
+  restoreDraft();
+  render();
+  $("thread").scrollTop = $("thread").scrollHeight;
+}
+function openThreadList() {
+  if (!threadId && !threadBrowser) mainScroll = $("thread").scrollTop;
+  saveDraft();
+  threadId = null;
+  threadBrowser = true;
+  restoreDraft();
+  const room = active;
+  if (!threadDirectory.has(room)) {
+    threadDirectory.set(room,"loading");
+    room.fetchRoomThreads().then(() => threadDirectory.set(room,"ready"),() => {
+      threadDirectory.set(room,"error");
+    }).finally(queueRender);
+  }
+  render();
+  $("thread").scrollTop = 0;
+}
+function showMainChat() {
+  saveDraft();
+  threadId = null;
+  threadBrowser = false;
+  restoreDraft();
+  render(false);
+  $("thread").scrollTop = mainScroll ?? $("thread").scrollHeight;
+  markRead();
+}
+function showReply(event) {
+  replies.set(draftKey(),event);
+  renderReply();
+  $("draft").focus();
+}
+function renderReply() {
+  const event = active && !threadBrowser && replies.get(draftKey());
+  $("reply-preview").hidden = !event;
+  if (!event) return;
+  $("reply-name").textContent = "Antwort an " + memberName(active,event.getSender());
+  $("reply-text").textContent = plainDisplayText(messageText(event),active);
+}
+$("cancel-reply").onclick = () => { replies.delete(draftKey()); renderReply(); $("draft").focus(); };
+$("open-threads").onclick = openThreadList;
+function renderThreadList(pane) {
+  const roots = new Map();
+  for (const thread of active.getThreads()) if (thread.rootEvent) roots.set(thread.id,thread.rootEvent);
+  for (const event of active.getLiveTimeline().getEvents()) {
+    if (threadReplyCount(active,event)) roots.set(event.getId(),event);
+  }
+  const sorted = [...roots.values()].filter(event => threadReplyCount(active,event) > 0).sort((a,b) => {
+    const time = event => active.getThread(event.getId())?.replyToEvent?.getTs() || event.getTs();
+    return time(b) - time(a);
+  });
+  for (const event of sorted) {
+    const row = node("button","thread-list-row","");
+    const count = threadReplyCount(active,event);
+    row.append(node("strong","",memberName(active,event.getSender())),
+      node("span","",plainDisplayText(messageText(event),active)),
+      node("small","",count === 1 ? "1 Antwort" : count + " Antworten"));
+    row.onclick = () => openThread(event);
+    pane.append(row);
+  }
+  const state = threadDirectory.get(active);
+  if (state === "loading") pane.append(node("p","thread-notice","Threads werden geladen …"));
+  else if (state === "error") {
+    const retry = node("button","thread-list-row","Threads erneut laden");
+    retry.onclick = () => { threadDirectory.delete(active); openThreadList(); };
+    pane.append(retry);
+  } else if (!sorted.length) pane.append(node("p","thread-notice","In diesem Chat gibt es noch keine Threads."));
 }
 function sendTyping(room, typing) {
   const session = client;
@@ -184,8 +294,10 @@ const decorateVip = window.createVipPreferences(
   () => client.getRooms().filter(visibleRoom).flatMap(room => room.getJoinedMembers()
     .filter(member => member.userId !== client.getUserId()).map(member => [member.userId,member.name || member.userId])),
   render);
-const messageActions = createMessageActions(node,() => trusted ? client : null,() => active,render,status);
-function render() {
+const messageActions = createMessageActions(node,() => trusted ? client : null,() => active,render,status,{
+  reply:showReply, thread:openThread, canWrite, inThread:() => Boolean(threadId)
+});
+function render(autoReceipt = true) {
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
   $("rooms").replaceChildren();
   let total = 0;
@@ -205,19 +317,21 @@ function render() {
     if (!room.name.toLocaleLowerCase().includes(query) || filter === "unread" && !count || filter === "group" && direct.has(room.roomId)) continue;
     const btn = node("button","room","");
     const info = node("div","summary","");
-    const event = room.getLiveTimeline().getEvents().findLast(e => !e.isRedacted() && ["m.room.encrypted","m.room.message"].includes(e.getType()));
-    info.append(node("strong","",room.name),node("small","",event?.getContent().body || (direct.has(room.roomId) ? "Direktnachricht" : "Gruppenchat")));
+    const event = room.getLiveTimeline().getEvents().findLast(e => isMainMessage(e) && !e.isRedacted() &&
+      ["m.room.encrypted","m.room.message"].includes(e.getType()));
+    info.append(node("strong","",room.name),node("small","",event ? plainDisplayText(messageText(event),room) :
+      direct.has(room.roomId) ? "Direktnachricht" : "Gruppenchat"));
     btn.append(node("span","avatar",initials(room.name)),info);
     if (count) btn.append(node("span","count",count));
     btn.setAttribute("aria-current",String(room === active));
     btn.onclick = () => {
-      stopTyping();
-      if (active) drafts.set(active.roomId,$("draft").value);
-      active = room;
-      $("draft").value = drafts.get(room.roomId) || "";
+      if (active !== room) setRoom(room);
       document.body.classList.add("open");
-      render();
-      $("thread").scrollTop = $("thread").scrollHeight;
+      if (threadId || threadBrowser) showMainChat();
+      else {
+        render();
+        $("thread").scrollTop = $("thread").scrollHeight;
+      }
       markRead();
     };
     window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,room.name,render);
@@ -227,69 +341,114 @@ function render() {
   if (total && document.documentElement.dataset.badge !== "off") navigator.setAppBadge?.(total).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
   if (active && hiddenChats.has(active.roomId) !== (filter === "hidden")) {
-    drafts.set(active.roomId,$("draft").value);
-    $("draft").value = "";
-    active = null;
+    setRoom(null);
     document.body.classList.remove("open");
   }
-  if (!rooms.includes(active)) active = null;
+  if (active && !rooms.includes(active)) setRoom(null);
   if (typingRoom && (typingRoom !== active || !canWrite())) stopTyping();
-  $("name").textContent = active?.name || "Chat auswählen";
+  const thread = active?.getThread(threadId);
+  const roomTitle = active?.name || "Chat auswählen";
+  $("name").textContent = threadBrowser ? "Threads" : threadId ? "Thread" : roomTitle;
+  $("chat-subtitle").hidden = !threadBrowser && !threadId;
+  $("chat-subtitle").textContent = roomTitle;
+  $("chat").toggleAttribute("data-thread-mode", threadBrowser || Boolean(threadId));
+  $("back").setAttribute("aria-label",threadBrowser || threadId ? "Zurück zum Chat" : "Zur Chatliste");
+  $("open-threads").hidden = !active || threadBrowser || Boolean(threadId);
   $("icon").hidden = !active;
   $("icon").textContent = active ? initials(active.name) : "";
   $("draft").disabled = !canWrite();
   $("send").disabled = !canWrite() || sending;
   const pane = $("thread");
+  $("composer").parentElement.hidden = threadBrowser;
+  $("draft").placeholder = threadId ? "Im Thread antworten …" : "Nachricht schreiben …";
+  renderReply();
   renderTyping();
-  const timeline = active?.getLiveTimeline().getEvents() || [];
+  const root = threadId && (thread?.rootEvent || active.findEventById(threadId));
+  const timeline = threadId ? [root,...(thread?.events || []).filter(event => event.getId() !== threadId)].filter(Boolean) :
+    (active?.getLiveTimeline().getEvents() || []).filter(isMainMessage);
   $("recover-chat").hidden = !timeline.some(event => event.isDecryptionFailure());
   const follow = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
   const top = pane.scrollTop;
   pane.replaceChildren();
   const members = active?.getJoinedMembers() || [];
-  const receipts = members.map(member => active.getEventReadUpTo(member.userId,true));
-  messageActions.updateReaders(active,members,receipts);
+  const mainReceipts = members.map(member => active.getEventReadUpTo(member.userId,true));
+  const threadReceipts = thread && members.map(member => thread.getEventReadUpTo(member.userId,true));
+  const receiptsFor = event => event.getId() === threadId || !threadReceipts ? mainReceipts : threadReceipts;
+  messageActions.updateReaders(active,members,receiptsFor);
   if (!active) return;
+  if (threadBrowser) {
+    renderThreadList(pane);
+    pane.scrollTop = top;
+    return;
+  }
+  const history = thread?.initialEventsFetched ? thread.liveTimeline : !threadId ? active.getLiveTimeline() : null;
+  if (history?.getPaginationToken("b")) {
+    const older = node("button","thread-history",thread ? "Ältere Antworten laden" : "Ältere Nachrichten laden");
+    older.onclick = async () => {
+      older.disabled = true;
+      try { await client.paginateEventTimeline(history,{backwards:true,limit:30}); }
+      catch { status("Der ältere Verlauf konnte nicht geladen werden."); }
+      finally { queueRender(); }
+    };
+    pane.append(older);
+  }
   for (const event of timeline) {
-    if (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted()) continue;
+    if (event !== root && (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted())) continue;
     const id = event.getSender();
     const own = id === client.getUserId();
     const member = active.getMember(id);
     const bubble = node("article",own ? "bubble own" : "bubble","");
+    if (event === root) bubble.classList.add("thread-root");
     bubble.dataset.eventId = event.getId();
     const row = node("div","row",own ? "Du" : member?.name || id);
     if (member?.powerLevel >= 100) row.append(node("span","role","Chat-Admin"));
     if (!own) decorateVip(row,id);
-    const body = event.isDecryptionFailure()
-      ? "Der Schlüssel für diese Nachricht fehlt auf diesem Gerät."
-      : event.getContent().body || "Verschlüsselte Nachricht";
+    const text = node("p","body","");
+    appendMessageText(text,messageText(event),active);
     const meta = node("div","meta",new Date(event.getTs()).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
-    bubble.append(row,node("p","body",body),meta);
-    messageActions.append(active,event,members,receipts,bubble,meta);
+    bubble.append(row);
+    if (event.replyEventId && !event.getWireContent()["m.relates_to"]?.is_falling_back) {
+      const target = active.findEventById(event.replyEventId);
+      if (target) {
+        const quote = node("blockquote","reply-quote","");
+        quote.append(node("strong","",memberName(active,target.getSender())),node("span","",plainDisplayText(messageText(target),active)));
+        bubble.append(quote);
+      }
+    }
+    bubble.append(text,meta);
+    if (!event.isRedacted()) messageActions.append(active,event,members,receiptsFor(event),bubble,meta);
+    const count = threadId ? 0 : threadReplyCount(active,event);
+    if (count) {
+      const button = node("button","thread-link",count === 1 ? "1 Antwort im Thread" : count + " Antworten im Thread");
+      button.onclick = () => openThread(event);
+      bubble.append(button);
+    }
     pane.append(bubble);
   }
+  if (threadId && thread && !thread.initialEventsFetched) pane.append(node("p","thread-notice","Antworten werden geladen …"));
   pane.scrollTop = follow ? pane.scrollHeight : top;
-  markRead();
+  if (autoReceipt) markRead();
 }
 async function markRead() {
   const pane = $("thread");
-  if (!active || !trusted || receiptInFlight || document.getElementById("settings")?.open || document.hidden || !pane.clientHeight ||
+  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
   const room = active;
   const userId = client.getUserId();
-  const event = [...pane.children].findLast(bubble => {
-    const message = room.findEventById(bubble.dataset.eventId);
+  const event = [...pane.children].filter(bubble => bubble.dataset.eventId && bubble.dataset.eventId !== threadId)
+    .map(bubble => room.findEventById(bubble.dataset.eventId)).findLast(message => {
     return message && !message.status && message.getSender() !== userId;
   });
   if (!event) return;
-  const eventId = event.dataset.eventId;
+  const eventId = event.getId();
   const type = document.documentElement.dataset.receipt === "private" ? "m.read.private" : "m.read";
-  const key = room.roomId + "|" + type;
-  const markers = [room.getReadReceiptForUserId(userId,true,type)?.eventId,sentReceipts.get(key)];
+  const key = JSON.stringify([room.roomId,threadId,type]);
+  const context = room.getThread(threadId) || room;
+  const markers = [context.getReadReceiptForUserId(userId,true,type)?.eventId,sentReceipts.get(key)];
   if (markers.some(id => id && (room.compareEventOrdering(id,eventId) ?? -1) >= 0)) return;
   receiptInFlight = true;
   try {
-    await client.sendReadReceipt(room.findEventById(eventId),type);
+    await client.sendReadReceipt(event,type);
     sentReceipts.set(key,eventId);
     requestAnimationFrame(markRead);
   }
@@ -299,21 +458,34 @@ async function markRead() {
 $("thread").onscroll = markRead;
 document.addEventListener("visibilitychange",markRead);
 $("back").onclick = () => {
+  if (threadId || threadBrowser) { showMainChat(); return; }
   stopTyping();
   document.body.classList.remove("open");
 };
 $("composer").onsubmit = async e => {
   e.preventDefault();
   const room = active;
+  const root = threadId;
+  const key = draftKey();
+  const reply = replies.get(key);
   const text = $("draft").value;
   if (!canWrite() || sending || !text.trim()) return;
   stopTyping();
   sending = true;
   render();
   try {
-    await client.sendTextMessage(room.roomId,text.trim());
-    if (room === active && $("draft").value === text) $("draft").value = "";
-    if (drafts.get(room.roomId) === text) drafts.delete(room.roomId);
+    if (reply && !reply.isRedacted()) {
+      const sender = reply.getSender();
+      const quoted = messageText(reply).slice(0,400).split(/\r?\n/).join("\n> ");
+      await client.sendEvent(room.roomId,root,"m.room.message",{
+        msgtype:"m.text", body:`> <${sender}> ${quoted}\n\n${text.trim()}`,
+        "m.relates_to":{"m.in_reply_to":{event_id:reply.getId()}},
+        "m.mentions":{user_ids:sender === client.getUserId() ? [] : [sender]}
+      });
+    } else await client.sendTextMessage(room.roomId,root,text.trim());
+    if (!threadBrowser && key === draftKey() && $("draft").value === text) $("draft").value = "";
+    if (drafts.get(key) === text) drafts.delete(key);
+    if (replies.get(key) === reply) replies.delete(key);
   } catch { status("Senden fehlgeschlagen. Dein Entwurf bleibt erhalten."); }
   finally { sending = false; render(); }
 };
@@ -463,7 +635,7 @@ async function start() {
     showConnection("Sitzung in einem anderen Tab geöffnet","Schließe den anderen Tab. Dieser Tab verbindet sich anschließend automatisch.");
     await lockDevice(auth.deviceId,true);
   }
-  client = createClient({baseUrl:server,...auth,cryptoCallbacks:recovery.cryptoCallbacks,
+  client = createClient({baseUrl:server,...auth,cryptoCallbacks:recovery.cryptoCallbacks,timelineSupport:true,
     verificationMethods:[sasMethod,"m.qr_code.show.v1","m.reciprocate.v1"]});
   $("logout").hidden = false;
   showConnection("Chats werden geladen","Die verschlüsselte ByCS-Sitzung wird geöffnet …");
@@ -472,12 +644,6 @@ async function start() {
     if (client.retryImmediately()) showConnection("Verbindung wird aufgebaut","Die gespeicherte ByCS-Sitzung wird erneut verbunden …");
     else location.reload();
   };
-  let scheduled = false;
-  function refresh() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => { scheduled = false; render(); });
-  }
   client.on(ClientEvent.Sync,(state,previous,data) => {
     if (state === SyncState.Error && data?.error?.errcode === "M_UNKNOWN_TOKEN") {
       stopSession();
@@ -500,22 +666,23 @@ async function start() {
       showConnection("Verbindung unterbrochen","Du kannst dieselbe ByCS-Sitzung erneut verbinden.");
       $("retry-connection").hidden = false;
     }
-    refresh();
+    queueRender();
   });
   function trustChanged() {
     checkDevice().catch(() => { trusted = false; render(); });
   }
   client.on("crypto.devicesUpdated",users => { if (users.includes(auth.userId)) trustChanged(); });
   client.on("userTrustStatusChanged",id => { if (id === auth.userId) trustChanged(); });
-  client.on(RoomEvent.Timeline,refresh);
-  client.on(RoomEvent.Receipt,refresh);
-  client.on(RoomEvent.Redaction,refresh);
-  client.on(RoomEvent.LocalEchoUpdated,refresh);
+  client.on(RoomEvent.Timeline,queueRender);
+  client.on(RoomEvent.TimelineReset,queueRender);
+  client.on(RoomEvent.Receipt,queueRender);
+  client.on(RoomEvent.Redaction,queueRender);
+  client.on(RoomEvent.LocalEchoUpdated,queueRender);
   client.on(RoomMemberEvent.Typing,(_event,member) => {
     if (member.roomId === active?.roomId) renderTyping();
   });
-  client.on(MatrixEventEvent.Decrypted,refresh);
-  await client.startClient({initialSyncLimit:40});
+  client.on(MatrixEventEvent.Decrypted,queueRender);
+  await client.startClient({initialSyncLimit:40,threadSupport:true});
 }
 window.addEventListener("bycs-preferences",() => { if (trusted) render(); });
 start().catch(() => {

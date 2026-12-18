@@ -60,10 +60,17 @@
     </footer>
   </aside>
   <section id="chat" aria-label="Live-Chat">
-    <header class="bar"><button id="back" aria-label="Zur Chatliste">‹</button><span id="icon" class="avatar" hidden></span><h2 id="name">Chat auswählen</h2><button id="recover-chat" hidden>Schlüssel wiederherstellen</button></header>
+    <header class="bar">
+      <button id="back" aria-label="Zur Chatliste">‹</button>
+      <span id="icon" class="avatar" hidden></span>
+      <div class="chat-heading"><h2 id="name">Chat auswählen</h2><small id="chat-subtitle" hidden></small></div>
+      <button id="recover-chat" hidden>Schlüssel wiederherstellen</button>
+      <button id="open-threads" type="button" hidden>Threads</button>
+    </header>
     <div id="thread" aria-label="Nachrichtenverlauf"></div>
     <div class="composer">
       <p id="typing" role="status" hidden></p>
+      <div id="reply-preview" hidden><div><strong id="reply-name"></strong><p id="reply-text"></p></div><button id="cancel-reply" type="button" aria-label="Antwort abbrechen">×</button></div>
       <form id="composer"><textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea><button id="send" disabled aria-label="Nachricht senden">↑</button></form>
     </div>
   </section>
