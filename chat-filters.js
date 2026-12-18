@@ -145,12 +145,14 @@ void main() {
   // refracted shadow at the outer contour so the full silhouette stays visible.
   float daylight = smoothstep(.45, .9, u_tones.x);
   float outerEdge = exp(-depth * depth / .82);
-  material *= 1. - skirt * (.095 + .12 * bottom) * (1. - .72 * daylight);
+  material *= 1. - skirt * (.095 + .12 * bottom) * mix(.18, .28, daylight);
   material = mix(material, 1., reflection);
   material *= 1. - daylight * outerEdge * (.31 + .09 * bottom - .07 * top);
   material = mix(material, 1., daylight * crest * (.45 + .35 * top));
   material = mix(material, u_tones.z, ink);
-  float alpha = smoothstep(-.7, .7, depth) * mix(.91, 1., u_held);
+  // Keep the glass clear over dark surfaces while retaining the rim and refracted labels.
+  float darkCoverage = max(mix(.18, .3, u_held), max(reflection, ink));
+  float alpha = smoothstep(-.7, .7, depth) * mix(darkCoverage, mix(.91, 1., u_held), daylight);
   gl_FragColor = vec4(vec3(material), alpha);
 }`;
 function compile(gl, type, source) {
