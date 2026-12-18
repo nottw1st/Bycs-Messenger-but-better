@@ -115,6 +115,10 @@
   document.getElementById("open-settings").onclick = () => { show(); dialog.showModal(); };
   dialog.querySelector("header button").onclick = () => dialog.close();
   document.addEventListener("keydown",event => {
+    if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
       if (dialog.open) dialog.close();
@@ -222,7 +226,7 @@
     else if (current && ["ArrowUp","ArrowDown"].includes(e.key)) {
       e.preventDefault();
       (document.activeElement === action ? visibility : action).focus();
-    } else if (current && e.key === "Tab") close(true);
+    }
   });
   window.addEventListener("blur",() => {cancelHold(); close();});
   window.appendChatRow = function(list,button,scope,id,label,refresh) {
