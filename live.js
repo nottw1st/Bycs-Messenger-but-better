@@ -1,5 +1,6 @@
 import { installAccountSettings } from "./account-settings.js";
 import { installDelivery } from "./delivery.js";
+import { installChatOrder } from "./chat-order.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
 import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
@@ -315,21 +316,24 @@ const chatHistory = createChatHistory($("thread"),() => {
   const timeline = threadId ? thread?.initialEventsFetched && thread.liveTimeline : active.getLiveTimeline();
   return timeline ? {client,timeline} : null;
 },queueRender,node);
+const prepareChatList = installChatOrder($("rooms"),queueRender);
 function render(autoReceipt = true) {
   if (!trusted) delivery.clear();
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
-  $("rooms").replaceChildren();
   let total = 0;
   const filter = document.querySelector(".chat-filters").dataset.filter;
   const query = $("search").value.trim().toLocaleLowerCase();
   const direct = new Set(Object.values(client?.getAccountData("m.direct")?.getContent() || {}).flat());
   const hiddenChats = trusted ? window.getHiddenChats(client.getUserId()) : new Set();
   rooms.sort((a,b) => b.getLastActiveTimestamp() - a.getLastActiveTimestamp());
+  const rebuild = prepareChatList(rooms,trusted ? client.getUserId() : null);
+  if (rebuild) $("rooms").replaceChildren();
   for (const room of rooms) {
 
     const count = room.getUnreadNotificationCount();
     const hidden = hiddenChats.has(room.roomId);
     if (!hidden) total += count;
+    if (!rebuild) continue;
     if (hidden !== (filter === "hidden")) continue;
     const types = document.documentElement.dataset.chats;
     if (filter !== "hidden" && (types === "direct" && !direct.has(room.roomId) || types === "groups" && direct.has(room.roomId))) continue;

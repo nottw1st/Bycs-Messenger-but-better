@@ -151,9 +151,12 @@
   action.setAttribute("role","menuitem");
   const visibility = document.createElement("button");
   visibility.setAttribute("role","menuitem");
-  menu.append(action,visibility);
+  const reset = document.createElement("button");
+  reset.setAttribute("role","menuitem");
+  reset.textContent = "Nach letzter Aktivität sortieren";
+  menu.append(action,visibility,reset);
   document.body.append(menu);
-  let current, hold, timer, suppressClick = false;
+  let current;
 
   function loadChatIds(key) {
     try {
@@ -162,7 +165,6 @@
     } catch { return []; }
   }
   window.getHiddenChats = scope => new Set(loadChatIds("bycs.hidden-chats."+scope));
-  function cancelHold() { clearTimeout(timer); hold = null; }
   function close(restore = false) {
     const entry = current;
     current = null;
@@ -172,8 +174,8 @@
     }
   }
   function open(entry,x,y) {
-    cancelHold();
     current = entry;
+    reset.hidden = !loadChatIds(entry.orderKey).length;
     action.textContent = loadChatIds(entry.key).includes(entry.id) ? "Anheftung lösen" : "Chat anheften";
     visibility.textContent = loadChatIds(entry.hiddenKey).includes(entry.id) ? "Chat einblenden" : "Chat ausblenden";
     menu.hidden = false;
@@ -192,10 +194,19 @@
   }
   action.onclick = () => toggleList(action,current?.key);
   visibility.onclick = () => toggleList(visibility,current?.hiddenKey);
+  reset.onclick = () => {
+    if (!current) return;
+    try { localStorage.removeItem(current.orderKey); }
+    catch { reset.textContent = "Speichern fehlgeschlagen"; return; }
+    current.refresh();
+    close(true);
+  };
+  window.openChatMenu = (button,x,y) => open(entries.get(button),x,y);
   list.addEventListener("contextmenu",event => {
     const button = event.target.closest(".room");
     if (!button) return;
     event.preventDefault();
+    if (event.pointerType === "touch" || list.hasAttribute("data-holding")) return;
     const box = button.getBoundingClientRect();
     open(entries.get(button),event.clientX || box.left+12,event.clientY || box.bottom);
   });
@@ -207,37 +218,25 @@
       open(entries.get(button),box.left+12,box.bottom);
     }
   });
-  list.addEventListener("pointerdown",event => {
-    cancelHold();
-    suppressClick = false;
-    const entry = entries.get(event.target.closest(".room"));
-    if (!entry || !event.isPrimary || event.button !== 0 || event.pointerType === "mouse") return;
-    hold = {id:event.pointerId,x:event.clientX,y:event.clientY};
-    timer = setTimeout(() => { suppressClick = true; open(entry,hold.x,hold.y); },520);
-  });
-  document.addEventListener("pointermove",e => {
-    if (hold?.id === e.pointerId && Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9) cancelHold();
-  });
-  for (const type of ["pointerup","pointercancel"]) document.addEventListener(type,cancelHold);
-  list.addEventListener("scroll",() => {cancelHold(); close();});
-  list.addEventListener("click",e => {
-    if (suppressClick || current) {e.preventDefault(); e.stopImmediatePropagation(); suppressClick = false;}
-  },true);
+  list.addEventListener("scroll",() => close());
   document.addEventListener("pointerdown",e => { if (!menu.contains(e.target)) close(); },true);
   document.addEventListener("keydown",e => {
     if (current && e.key === "Escape") {e.preventDefault(); close(true);}
     else if (current && ["ArrowUp","ArrowDown"].includes(e.key)) {
       e.preventDefault();
-      (document.activeElement === action ? visibility : action).focus();
+      const buttons = [...menu.children].filter(button => !button.hidden);
+      const delta = e.key === "ArrowUp" ? -1 : 1;
+      buttons[(buttons.indexOf(document.activeElement)+delta+buttons.length)%buttons.length].focus();
     }
   });
-  window.addEventListener("blur",() => {cancelHold(); close();});
+  window.addEventListener("blur",() => close());
   window.appendChatRow = function(list,button,scope,id,label,refresh) {
     const key = "bycs.pins."+scope;
     const pinned = loadChatIds(key).includes(id);
-    entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,refresh});
+    entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,orderKey:"bycs.order."+scope,refresh});
     button.setAttribute("aria-haspopup","menu");
-    button.title = "Chataktionen per Rechtsklick oder langem Drücken";
+    button.title = "Halten und ziehen zum Verschieben · Loslassen für Chataktionen";
+    button.setAttribute("aria-keyshortcuts","Alt+ArrowUp Alt+ArrowDown");
     if (pinned) {
       const mark = document.createElement("small");
       mark.className = "pinned-label";
@@ -246,6 +245,7 @@
     }
     const row = document.createElement("div");
     row.className = "chat-item";
+    row.dataset.roomId = id;
     row.dataset.pinned = String(pinned);
     row.append(button);
     list.insertBefore(row,pinned ? list.querySelector('[data-pinned="false"]') : null);

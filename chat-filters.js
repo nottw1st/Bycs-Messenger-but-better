@@ -121,7 +121,9 @@ void main() {
   float bevel = pow(curvature, 2.8);
   vec3 normal = normalize(vec3(rimDirection * (curvature * .28 + bevel * 2.8), 1.));
   vec3 ray = refract(vec3(0., 0., -1.), normal, .75);
-  vec2 samplePoint = center + point / mix(1.035, 1.13, u_held) + ray.xy / -ray.z * (16. + 10. * u_held);
+  // Limit optical thickness on a small round control so the rim cannot repeat its icon.
+  float thickness = min(16. + 10. * u_held, u_rail.x * .21);
+  vec2 samplePoint = center + point / mix(1.035, 1.13, u_held) + ray.xy / -ray.z * thickness;
   float railDistance = length(capsuleVector(samplePoint - u_rail * .5, u_rail)) - u_rail.y * .5;
   float insideRail = 1. - smoothstep(-.8, .7, railDistance);
   float railEdge = exp(-abs(railDistance + .8) * 1.12);
@@ -191,6 +193,12 @@ function drawLabels(context, rail, buttons) {
             context.lineCap = 'round';
             context.lineJoin = 'round';
             for (const shape of icon.querySelectorAll('path, circle')){
+                context.save();
+                const transforms = shape.transform.baseVal;
+                for (let i=0;i<transforms.numberOfItems;i++) {
+                    const {a,b,c,d,e,f} = transforms.getItem(i).matrix;
+                    context.transform(a,b,c,d,e,f);
+                }
                 if (shape.tagName === 'path') {
                     context.stroke(new Path2D(shape.getAttribute('d') ?? ''));
                 } else {
@@ -199,6 +207,7 @@ function drawLabels(context, rail, buttons) {
                     context.arc(circle.cx.baseVal.value, circle.cy.baseVal.value, circle.r.baseVal.value, 0, 2 * Math.PI);
                     context.stroke();
                 }
+                context.restore();
             }
             context.restore();
         }
@@ -359,13 +368,13 @@ let labelBoxes = [];
 let leftLimit, rightLimit;
 let selected = rail.dataset.filter;
 
-function paintOptics(pose,dragging) {
-    const refracting = Boolean(optics && dragging && canClipLabels && !reduceMotion.matches);
+function paintOptics(pose,dragging,host=rail,lens=optics,labels=labelBoxes) {
+    const refracting = Boolean(lens && dragging && canClipLabels && !reduceMotion.matches);
     if (refracting) {
         const [left,top,width,height] = pose;
         const radius = Math.min(width,height) / 2;
         const corner = `A${radius} ${radius} 0 0 1`;
-        for (const {label,box} of labelBoxes) {
+        for (const {label,box} of labels) {
             const x = left - box.left, y = top - box.top;
             const right = x + width, bottom = y + height;
             // The outer rectangle keeps the normal label visible outside the lens.
@@ -379,8 +388,17 @@ function paintOptics(pose,dragging) {
             label.style.setProperty("--lens-label-clip",`path(evenodd, "${outside} ${inside}")`);
         }
     }
-    rail.toggleAttribute("data-refracting",refracting);
-    optics?.paint(pose,refracting);
+    host.toggleAttribute("data-refracting",refracting);
+    lens?.paint(pose,refracting);
+}
+
+function drawSurface(canvas,thumb,[left,y,width,h,lx,ly]) {
+    Object.assign(thumb.style,{left:left+"px", top:y+"px", width:width+"px", height:h+"px"});
+    const clipX = left + margin;
+    const clipY = y + margin;
+    canvas.style.clipPath = `inset(${clipY}px calc(100% - ${clipX + width}px) calc(100% - ${clipY + h}px) ${clipX}px round ${Math.min(width,h) / 2}px)`;
+    thumb.style.setProperty("--lens-light-x",lx+"%");
+    thumb.style.setProperty("--lens-light-y",ly+"%");
 }
 
 const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
@@ -390,14 +408,7 @@ const spring = createLensSpring(([x,y,w,h,lx,ly]) => {
     const left = Math.max(leftLimit, Math.min(x + (w - width) / 2, rightLimit - width));
     const pose = [left,y,width,h,lx,ly];
     lastPose = pose;
-    Object.assign(thumb.style,{left:left+"px", top:y+"px", width:width+"px", height:h+"px"});
-    // Clip the compositor layer even when the browser renders its clear
-    // WebGL pixels as an opaque canvas background.
-    const clipX = left + margin;
-    const clipY = y + margin;
-    canvas.style.clipPath = `inset(${clipY}px calc(100% - ${clipX + width}px) calc(100% - ${clipY + h}px) ${clipX}px round ${Math.min(width,h) / 2}px)`;
-    thumb.style.setProperty("--lens-light-x",lx+"%");
-    thumb.style.setProperty("--lens-light-y",ly+"%");
+    drawSurface(canvas,thumb,pose);
     paintOptics(pose,drag?.moved);
 });
 function position(s,pose,immediate=false) {
@@ -614,6 +625,91 @@ rail.addEventListener("click",e=>{
     if (skipClick && e.detail !== 0) {skipClick=false;e.preventDefault();e.stopPropagation();}
 },true);
 buttons.forEach((b,tab)=>b.onclick=()=>onSelect(tab));
+
+// Keep the gear's hit area stationary while its lens follows the pointer.
+function installSettingsLens(button) {
+    const surface = document.createElement("canvas");
+    const renderer = document.createElement("canvas");
+    const rim = document.createElement("i");
+    const icon = button.querySelector("svg");
+    rim.className = "filter-thumb";
+    surface.setAttribute("aria-hidden","true");
+    rim.setAttribute("aria-hidden","true");
+    button.prepend(surface,rim);
+    let lens, pointer, labels, size, enabled;
+    const motion = createLensSpring(pose => {
+        drawSurface(surface,rim,pose);
+        paintOptics(pose,Boolean(pointer),button,lens,labels);
+    });
+    function rest(immediate=false) {
+        if (size) motion.move([0,0,size,size,45,0],immediate || reduceMotion.matches);
+    }
+    function sync() {
+        pointer = null;
+        motion.stop();
+        enabled = glass && !flat.matches;
+        if (!enabled) {
+            lens?.dispose();
+            lens = undefined;
+        } else if (!lens) lens = createWaterLens(surface,renderer);
+        button.toggleAttribute("data-optics",Boolean(lens));
+        button.toggleAttribute("data-lens",enabled);
+        button.removeAttribute("data-refracting");
+        size = button.clientWidth;
+        if (!enabled || !size) return;
+        const box = button.getBoundingClientRect();
+        const rect = icon.getBoundingClientRect();
+        labels = [{label:icon,box:{left:rect.left-box.left-button.clientLeft,top:rect.top-box.top-button.clientTop,width:rect.width,height:rect.height}}];
+        lens?.sync(button,[button]);
+        rest(true);
+    }
+    function pull(dx,dy) {
+        const x = resistLensPull(dx,13);
+        const y = resistLensPull(dy,13);
+        const width = size+8+Math.abs(x)*.65;
+        const height = size+8+Math.abs(y)*.65;
+        motion.move([x+(size-width)/2,y+(size-height)/2,width,height,45+x*2,4+y]);
+    }
+    function release() {
+        pointer = null;
+        button.removeAttribute("data-refracting");
+        rest();
+    }
+    button.addEventListener("pointerdown",e => {
+        if (!enabled || !e.isPrimary || e.button !== 0 || reduceMotion.matches) return;
+        pointer = {id:e.pointerId,x:e.clientX,y:e.clientY};
+        motion.press();
+        pull(0,0);
+    });
+    button.addEventListener("pointermove",e => {
+        if (!enabled || reduceMotion.matches) return;
+        if (pointer?.id === e.pointerId) pull(e.clientX-pointer.x,e.clientY-pointer.y);
+        else if (!pointer && e.pointerType === "mouse" && !e.buttons) {
+            const box = button.getBoundingClientRect();
+            const x = (e.clientX-box.left)/box.width;
+            const y = (e.clientY-box.top)/box.height;
+            motion.move([-5+(x-.5)*8,-5+(y-.5)*8,size+10,size+10,12+x*76,-5+y*18]);
+        }
+    });
+    button.addEventListener("pointerleave",release);
+    for (const type of ["pointerup","pointercancel"]) window.addEventListener(type,e => {
+        if (pointer?.id === e.pointerId) release();
+    });
+    window.addEventListener("blur",release);
+    renderer.addEventListener("webglcontextlost",e => {
+        e.preventDefault();
+        lens = undefined;
+        button.removeAttribute("data-optics");
+        release();
+    });
+    renderer.addEventListener("webglcontextrestored",sync);
+    window.addEventListener("bycs-preferences",sync);
+    flat.addEventListener("change",sync);
+    reduceMotion.addEventListener("change",sync);
+    new ResizeObserver(sync).observe(button);
+    sync();
+}
+installSettingsLens(document.getElementById("open-settings"));
 // Give the standalone action buttons the same damped response.
 const initialized = new WeakSet();
 function attachSpring(control) {
@@ -651,7 +747,7 @@ function attachSpring(control) {
 }
 document.addEventListener("pointerdown",event => {
     const control = event.target.closest("button,.account-actions a");
-    if (!control || control.closest(".chat-filters") || initialized.has(control)) return;
+    if (!control || control.closest(".chat-filters,#open-settings,.chat-item") || initialized.has(control)) return;
     initialized.add(control);
     attachSpring(control);
 },true);
