@@ -36,6 +36,10 @@ Die manuelle Reihenfolge gilt für dein Konto in diesem Browser. Neue Chats ersc
 
 ## Privatsphäre und Versand
 
+Unter **Einstellungen → Mitteilungen → Benachrichtigung beim Tippen** wählst du eine Person und gestaltest die Blase mit Text, Farbe, Position und Dauer. Die Platzhalter `{Name}` und `{Chat}` zeigen Person und Chat an. Wähle **Aus**, um die Hinweise zu deaktivieren.
+
+Der geöffnete Client reagiert nur auf empfangene Tippanzeigen in sichtbaren, beigetretenen Chats. Versteckte und PIN-geschützte Räume sind ausgeschlossen. Es gibt höchstens einen Hinweis alle 15 Sekunden. Die Einstellungen bleiben pro Konto im Browser. Der Client führt keinen Tippverlauf. Bei inaktivem Tab sind optional Systemmeldungen möglich, sofern der Browser sie unterstützt und du zustimmst. Ihr Aussehen bestimmt das Betriebssystem.
+
 Unter **Einstellungen → Bedienung** kannst du die eigene Tippanzeige und Lesebestätigungen unabhängig voneinander ausschalten. „Privater Lesestatus“ synchronisiert deinen Lesestand mit dem Server. „Aus“ sendet auch diesen Lesestand nicht. Dadurch können Ungelesen-Zähler stehen bleiben. Die Einstellungen gelten in diesem Browser. Andere angemeldete Geräte und bereits gesendete Bestätigungen bleiben unverändert.
 
 Schreibe im Chat einen Text und öffne **＋** neben dem Eingabefeld.

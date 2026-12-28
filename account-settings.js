@@ -199,11 +199,17 @@ async function availability(client,box) {
   });
 }
 const pages = {Konto:account,Sitzungen:devices,Sicherheit:security,Mitteilungen:notifications,Verfügbarkeit:availability};
-export function installAccountSettings(getClient,openRecovery) {
+export function installAccountSettings(getClient,openRecovery,typingAlerts) {
   window.addEventListener("bycs-settings-page",async ({detail:{category,section}}) => {
     const client = getClient();
     if (!client || !pages[category]) return;
     section.replaceChildren();
+    if (category === "Mitteilungen") {
+      typingAlerts.settings(section);
+      const rules = el("div");
+      section.append(rules);
+      section = rules;
+    }
     const loading = el("p","ByCS-Einstellungen werden geladen …");
     section.append(loading);
     try { await pages[category](client,section,openRecovery); }

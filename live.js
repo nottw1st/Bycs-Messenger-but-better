@@ -1,4 +1,5 @@
 import { installAccountSettings } from "./account-settings.js";
+import { createTypingAlerts } from "./typing-alerts.mjs";
 import { installDelivery } from "./delivery.js";
 import { installChatOrder } from "./chat-order.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
@@ -108,6 +109,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  typingAlerts.clear();
   delivery.clear();
   stopTyping();
   try { client?.stopClient(); }
@@ -134,6 +136,7 @@ action($("login"), async () => {
 });
 action($("logout"), async () => {
   if (!delivery.confirmLogout()) return;
+  typingAlerts.clear();
   delivery.clear();
   await client.logout(true);
   forgetSession();
@@ -269,6 +272,7 @@ function stopTyping() {
   typingRoom = null;
   lastTyping = 0;
 }
+const typingAlerts = createTypingAlerts(() => trusted ? client : null,visibleRoom);
 function renderTyping() {
   const indicator = $("typing");
   const names = active?.getJoinedMembers()
@@ -319,6 +323,7 @@ const chatHistory = createChatHistory($("thread"),() => {
 const prepareChatList = installChatOrder($("rooms"),queueRender);
 function render(autoReceipt = true) {
   if (!trusted) delivery.clear();
+  typingAlerts.validate();
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
   let total = 0;
   const filter = document.querySelector(".chat-filters").dataset.filter;
@@ -727,6 +732,7 @@ async function start() {
   });
   client.on(RoomMemberEvent.Typing,(_event,member) => {
     if (member.roomId === active?.roomId) renderTyping();
+    typingAlerts.update(member);
   });
   await client.startClient({initialSyncLimit:40,threadSupport:true});
 }
@@ -741,4 +747,4 @@ start().catch(() => {
   status("Verbindung fehlgeschlagen. Prüfe den Webzugang und lade die Seite erneut.");
 });
 
-installAccountSettings(() => trusted ? client : null,recovery.open);
+installAccountSettings(() => trusted ? client : null,recovery.open,typingAlerts);
