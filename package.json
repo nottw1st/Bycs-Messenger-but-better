@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Inoffizieller iPad-Webclient mit ByCS-SSO und verschlüsselten Matrix-Chats.",
   "scripts": {
+    "test": "node --test",
     "build": "vite build",
     "dev": "vite"
   },

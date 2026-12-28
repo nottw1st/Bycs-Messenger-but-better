@@ -54,6 +54,7 @@
     <input id="search" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen">
     <div class="chat-filters" role="group" aria-label="Chatfilter" data-filter="all"><i class="filter-thumb" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><button value="all" aria-pressed="true"><span>Alle</span></button><button value="unread" aria-pressed="false"><span>Ungelesen</span></button><button value="group" aria-pressed="false"><span>Gruppen</span></button><button value="hidden" aria-pressed="false"><span>Versteckt</span></button></div>
     <nav id="rooms" aria-label="Chats"></nav>
+    <button id="outbox" type="button" aria-haspopup="dialog" hidden></button>
     <footer>
       <p id="status" role="status"></p>
       <button id="logout" hidden>Abmelden</button>
@@ -71,10 +72,37 @@
     <div class="composer">
       <p id="typing" role="status" hidden></p>
       <div id="reply-preview" hidden><div><strong id="reply-name"></strong><p id="reply-text"></p></div><button id="cancel-reply" type="button" aria-label="Antwort abbrechen">×</button></div>
-      <form id="composer"><textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea><button id="send" disabled aria-label="Nachricht senden">↑</button></form>
+      <form id="composer">
+        <button id="delivery-options" type="button" disabled aria-label="Versandoptionen" title="Später oder an zwei Chats senden" aria-haspopup="dialog">＋</button>
+        <textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea>
+        <button id="send" disabled aria-label="Nachricht senden">↑</button>
+      </form>
     </div>
   </section>
 </main>
+<dialog id="delivery" aria-labelledby="delivery-title">
+  <header><h2 id="delivery-title">Versandoptionen</h2><button id="delivery-close" aria-label="Schließen">×</button></header>
+  <div id="delivery-compose">
+    <div class="delivery-modes">
+      <button id="later" aria-pressed="true">Später senden</button>
+      <button id="pair" aria-pressed="false">Zwei Chats</button>
+    </div>
+    <strong id="first-chat"></strong>
+    <p id="first-message"></p>
+    <div id="schedule-fields">
+      <label>Ortszeit auf diesem Gerät<input id="send-time" type="datetime-local" required></label>
+      <small>Lass diesen Tab geöffnet und online. Neuladen, Schließen oder Abmelden löscht die Planung. Im Hintergrund kann sich der Versand verzögern.</small>
+    </div>
+    <div id="pair-fields" hidden>
+      <label>Zweiter Chat<select id="second-chat"></select></label>
+      <label>Zweite Nachricht<textarea id="second-message" rows="3" maxlength="4000" placeholder="Eigener Text für den zweiten Chat …"></textarea></label>
+      <small>Jeder Chat erhält nur den ihm zugeordneten Text. Die beiden Sendungen können unabhängig voneinander fehlschlagen.</small>
+    </div>
+    <button id="delivery-submit">Versand planen</button>
+  </div>
+  <p id="delivery-status" role="status"></p>
+  <section id="delivery-list" aria-label="Postausgang"></section>
+</dialog>
 <div id="connection-prompt" hidden>
   <section class="connection-card" aria-labelledby="connection-title">
     <h2 id="connection-title"></h2>

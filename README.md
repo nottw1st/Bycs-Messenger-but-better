@@ -28,6 +28,17 @@ Zur Gerätebestätigung mit einem bereits verifizierten Gerät die Zeichenfolge 
 
 Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske wurden geprüft. Der Test der Rückkehr aus dem Login, des Gerätevergleichs und einer verschlüsselten Nachricht zwischen zwei Geräten steht aus.
 
+## Privatsphäre und Versand
+
+Unter **Einstellungen → Bedienung** kannst du die eigene Tippanzeige und Lesebestätigungen unabhängig voneinander ausschalten. „Privater Lesestatus“ synchronisiert deinen Lesestand mit dem Server. „Aus“ sendet auch diesen Lesestand nicht. Dadurch können Ungelesen-Zähler stehen bleiben. Die Einstellungen gelten in diesem Browser. Andere angemeldete Geräte und bereits gesendete Bestätigungen bleiben unverändert.
+
+Schreibe im Chat einen Text und öffne **＋** neben dem Eingabefeld.
+
+- **Später senden** plant den Text für die gewählte Ortszeit. Der Postausgang unter der Chatliste zeigt die Planung und erlaubt den Abbruch. Die Planung bleibt nur im Arbeitsspeicher dieses Tabs. Lass ihn angemeldet, geöffnet und online. Neuladen und Schließen löschen die Planung. Geräte im Ruhezustand können erst nach dem Aufwachen senden. Prüfe bei einem Fehler den Chat, bevor du den Text erneut sendest.
+- **Zwei Chats** zeigt den ersten Entwurf und erlaubt einen zweiten Text für einen anderen Chat. Die beiden Sendevorgänge starten parallel. Der erste behält seinen Thread oder Antwortbezug, der zweite geht in den Hauptverlauf des gewählten Chats. Beide Ergebnisse erscheinen einzeln. Wer in beiden Chats ist, kann beide Texte sehen.
+
+Für beide Funktionen gelten die Schreib- und Verschlüsselungsprüfungen des Clients. Der zweite Chat darf außerdem nicht versteckt sein. Mit `npm test` lassen sich die Tests der Versandlogik ohne Schulkonto ausführen.
+
 ## Lizenz
 
 Der Quellcode steht unter der [GNU Affero General Public License v3.0](LICENSE).

@@ -12,7 +12,8 @@
     glass:["Glaslinse", {on:"Mit Federphysik",off:"Ruhig"}],
     preview:["Textvorschau in der Chatliste", {on:"Anzeigen",off:"Ausblenden"}],
     enter:["Eingabetaste", {newline:"Zeilenumbruch",send:"Nachricht senden"}],
-    receipt:["Lesebestätigungen senden", {public:"Für andere sichtbar",private:"Privater Lesestatus"}],
+    receipt:["Lesebestätigungen senden", {public:"Für andere sichtbar",private:"Privater Lesestatus",off:"Aus"}],
+    typing:["Eigene Tippanzeige", {on:"An",off:"Aus"}],
     badge:["Zähler am App-Symbol", {on:"Anzeigen",off:"Ausblenden"}]
   };
   let saved = {};
@@ -90,8 +91,9 @@
     pane.append(section);
     if (category === "Darstellung" || category === "Bedienung" || category === "Seitenleiste") {
       section.append(element("small","Auf diesem Gerät"));
-      const ids = category === "Darstellung" ? ["theme","chatcolor","size","layout","density","wallpaper","glass"] : category === "Seitenleiste" ? ["preview","chats"] : ["enter","receipt","badge"];
+      const ids = category === "Darstellung" ? ["theme","chatcolor","size","layout","density","wallpaper","glass"] : category === "Seitenleiste" ? ["preview","chats"] : ["enter","receipt","typing","badge"];
       section.append(...ids.map(preference));
+      if (category === "Bedienung") section.append(element("p","Privat synchronisiert den Lesestand nur für dich. Bei „Aus“ sendet dieser Client keinen Lesestand. Zähler können dann ungelesen bleiben."));
       if (category === "Bedienung") section.append(element("p","Shift + Enter fügt einen Zeilenumbruch ein. Strg/⌘ + K öffnet die Chatsuche. Escape schließt die Einstellungen."));
     } else if (category === "Anrufe") {
       section.append(element("p","Anrufe laufen im offiziellen Messenger. Dort lassen sich Mikrofon, Kamera und Audiogeräte für Anrufe verwalten."));
@@ -115,6 +117,7 @@
   document.getElementById("open-settings").onclick = () => { show(); dialog.showModal(); };
   dialog.querySelector("header button").onclick = () => dialog.close();
   document.addEventListener("keydown",event => {
+    if (document.getElementById("delivery").open) return;
     if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       return;

@@ -1,9 +1,10 @@
 import { installAccountSettings } from "./account-settings.js";
+import { installDelivery } from "./delivery.js";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
 import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
-import { createClient, ClientEvent, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
+import { createClient, ClientEvent, EventStatus, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
 
 const server = "https://matrix.messenger.bycs.de";
@@ -106,6 +107,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  delivery.clear();
   stopTyping();
   try { client?.stopClient(); }
   finally {
@@ -130,6 +132,8 @@ action($("login"), async () => {
   location.assign(guest.getSsoLoginUrl(callback.href));
 });
 action($("logout"), async () => {
+  if (!delivery.confirmLogout()) return;
+  delivery.clear();
   await client.logout(true);
   forgetSession();
   try { await client.clearStores(); } finally { location.replace(callback.href); }
@@ -138,10 +142,13 @@ function visibleRoom(room) {
   return room && room.getMyMembership() === "join" && !room.isSpaceRoom() &&
     !room.currentState.getStateEvents("m.room.hashed_pin","")?.getContent().pin;
 }
+function writableRoom(room) {
+  return trusted && visibleRoom(room) &&
+    room.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm === "m.megolm.v1.aes-sha2" &&
+    room.currentState.maySendEvent("m.room.encrypted",client.getUserId());
+}
 function canWrite() {
-  return trusted && !threadBrowser && visibleRoom(active) &&
-    active.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm === "m.megolm.v1.aes-sha2" &&
-    active.currentState.maySendEvent("m.room.encrypted",client.getUserId());
+  return !threadBrowser && writableRoom(active);
 }
 function draftKey(room = active, root = threadId) {
   return JSON.stringify([room?.roomId,root]);
@@ -250,7 +257,10 @@ function renderThreadList(pane) {
 }
 function sendTyping(room, typing) {
   const session = client;
-  typingRequest = typingRequest.then(() => session.sendTyping(room.roomId,typing,15000)).catch(() => {});
+  typingRequest = typingRequest.then(() => {
+    if (typing && (document.documentElement.dataset.typing === "off" || typingRoom !== room)) return;
+    return session.sendTyping(room.roomId,typing,15000);
+  }).catch(() => {});
 }
 function stopTyping() {
   clearTimeout(typingTimer);
@@ -274,7 +284,7 @@ function renderTyping() {
   if (follow) pane.scrollTop = pane.scrollHeight;
 }
 $("draft").addEventListener("input",() => {
-  if (!canWrite() || !$("draft").value.trim()) { stopTyping(); return; }
+  if (document.documentElement.dataset.typing === "off" || !canWrite() || !$("draft").value.trim()) { stopTyping(); return; }
   const now = performance.now();
   if (typingRoom !== active || now - lastTyping >= 4000) {
     typingRoom = active;
@@ -306,6 +316,7 @@ const chatHistory = createChatHistory($("thread"),() => {
   return timeline ? {client,timeline} : null;
 },queueRender,node);
 function render(autoReceipt = true) {
+  if (!trusted) delivery.clear();
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
   $("rooms").replaceChildren();
   let total = 0;
@@ -365,7 +376,7 @@ function render(autoReceipt = true) {
   $("icon").hidden = !active;
   $("icon").textContent = active ? initials(active.name) : "";
   $("draft").disabled = !canWrite();
-  $("send").disabled = !canWrite() || sending;
+  refreshComposer();
   const pane = $("thread");
   $("composer").parentElement.hidden = threadBrowser;
   $("draft").placeholder = threadId ? "Im Thread antworten …" : "Nachricht schreiben …";
@@ -430,6 +441,7 @@ function render(autoReceipt = true) {
   if (autoReceipt) markRead();
 }
 async function markRead() {
+  if (document.documentElement.dataset.receipt === "off") return;
   const pane = $("thread");
   if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
@@ -465,30 +477,53 @@ $("back").onclick = () => {
   stopTyping();
   document.body.classList.remove("open");
 };
+function currentMessage() {
+  const key = draftKey();
+  return {roomId:active.roomId, name:active.name, root:threadId, key, reply:replies.get(key), text:$("draft").value};
+}
+function refreshComposer() {
+  $("delivery-options").disabled = !canWrite() || sending;
+  $("send").disabled = $("delivery-options").disabled || delivery.sending(draftKey());
+}
+async function sendMessage({roomId,root,reply,text}) {
+  const session = client;
+  const room = session.getRoom(roomId);
+  if (!writableRoom(room) || !text.trim() || reply?.isRedacted()) throw new Error("Chat oder Antwort nicht verfügbar");
+  try {
+    if (reply) {
+      const sender = reply.getSender();
+      const quoted = messageText(reply).slice(0,400).split(/\r?\n/).join("\n> ");
+      await session.sendEvent(room.roomId,root,"m.room.message",{
+        msgtype:"m.text", body:`> <${sender}> ${quoted}\n\n${text.trim()}`,
+        "m.relates_to":{"m.in_reply_to":{event_id:reply.getId()}},
+        "m.mentions":{user_ids:sender === session.getUserId() ? [] : [sender]}
+      });
+    } else await session.sendTextMessage(room.roomId,root,text.trim());
+  } catch (error) {
+    if (error?.event?.status === EventStatus.NOT_SENT) session.cancelPendingEvent(error.event);
+    throw error;
+  }
+}
+function clearDraft({key,text,reply}) {
+  if (!threadBrowser && key === draftKey() && $("draft").value === text) $("draft").value = "";
+  if (drafts.get(key) === text) drafts.delete(key);
+  if (replies.get(key) === reply) replies.delete(key);
+  renderReply();
+}
+const delivery = installDelivery({
+  getClient:() => trusted ? client : null, writableRoom, sendMessage, clearDraft, refreshComposer,
+  getMessage:() => canWrite() && !sending ? currentMessage() : null
+});
 $("composer").onsubmit = async e => {
   e.preventDefault();
-  const room = active;
-  const root = threadId;
-  const key = draftKey();
-  const reply = replies.get(key);
-  const text = $("draft").value;
-  if (!canWrite() || sending || !text.trim()) return;
+  if (!canWrite() || sending || delivery.sending(draftKey()) || !$("draft").value.trim()) return;
+  const message = currentMessage();
   stopTyping();
   sending = true;
   render();
   try {
-    if (reply && !reply.isRedacted()) {
-      const sender = reply.getSender();
-      const quoted = messageText(reply).slice(0,400).split(/\r?\n/).join("\n> ");
-      await client.sendEvent(room.roomId,root,"m.room.message",{
-        msgtype:"m.text", body:`> <${sender}> ${quoted}\n\n${text.trim()}`,
-        "m.relates_to":{"m.in_reply_to":{event_id:reply.getId()}},
-        "m.mentions":{user_ids:sender === client.getUserId() ? [] : [sender]}
-      });
-    } else await client.sendTextMessage(room.roomId,root,text.trim());
-    if (!threadBrowser && key === draftKey() && $("draft").value === text) $("draft").value = "";
-    if (drafts.get(key) === text) drafts.delete(key);
-    if (replies.get(key) === reply) replies.delete(key);
+    await sendMessage(message);
+    clearDraft(message);
   } catch { status("Senden fehlgeschlagen. Dein Entwurf bleibt erhalten."); }
   finally { sending = false; render(); }
 };
@@ -691,7 +726,10 @@ async function start() {
   });
   await client.startClient({initialSyncLimit:40,threadSupport:true});
 }
-window.addEventListener("bycs-preferences",() => { if (trusted) render(); });
+window.addEventListener("bycs-preferences",() => {
+  if (document.documentElement.dataset.typing === "off") stopTyping();
+  if (trusted) render();
+});
 start().catch(() => {
   stopSession();
   $("connection-prompt").hidden = true;

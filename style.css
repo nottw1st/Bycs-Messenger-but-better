@@ -412,3 +412,31 @@ html :is(#settings nav button,button,a,input,select,textarea):focus-visible {
   outline:2px solid var(--control-focus);
   outline-offset:2px;
 }
+
+#delivery-options,#delivery-close { flex:none; padding:0; width:44px; font-size:24px; color:var(--control-ink) }
+#outbox { margin-top:8px; font-size:14px }
+#delivery {
+  width:min(440px,94vw); max-width:none; max-height:90dvh; padding:18px;
+  background:var(--settings-bg,#f7faf8); overflow-wrap:anywhere; overscroll-behavior:contain
+}
+#delivery header,.delivery-modes { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.delivery-modes { margin:16px 0 }
+.delivery-modes button { flex:1; padding-inline:6px; font-size:14px }
+#delivery [aria-pressed=true],#delivery-submit { background:#235791; color:white; box-shadow:none }
+#delivery label,#delivery small { display:block; margin-top:12px }
+#delivery label { font-size:14px; font-weight:600 }
+#delivery :is(select,input,textarea) {
+  display:block; font:inherit; font-weight:400; margin-top:5px; background:var(--paper,#fff);
+  color:inherit; border:1px solid var(--control-line); border-radius:12px;
+  width:100%; min-width:0; min-height:44px; padding:10px
+}
+[data-palette=dark] #delivery { color-scheme:dark }
+#delivery-submit { width:100%; margin-top:16px }
+#delivery p { white-space:pre-wrap; margin:8px 0 }
+#first-message,#delivery-list p { max-height:7em; overflow:auto; background:#6284ac20; border-radius:10px; padding:8px 12px }
+#delivery-status:not(:empty) { font-weight:600; font-size:14px; margin:14px 0 0 }
+#delivery-list article { border-top:1px solid var(--control-line); margin-top:12px; padding-top:12px }
+#delivery-list h3 { font-size:16px; margin:18px 0 0 }
+#delivery-list small { margin-top:2px }
+#delivery-list button { font-size:14px }
+@media (max-width:420px) { #composer { gap:3px } #draft { padding-inline:7px } }
