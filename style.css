@@ -622,3 +622,37 @@ html[data-glass] #updates-done { flex:none; margin:14px 20px 20px; background:#2
   #updates header svg { height:40px; width:40px; padding:6px; border-radius:13px }
   html[data-glass] #updates-done { margin:6px 16px 10px }
 }
+
+/* The rail and gear already have dedicated glass surfaces. All other controls
+   keep a lightweight rim at rest and share the moving optical layer. */
+html[data-liquid-buttons] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings)) {
+  position:relative; isolation:isolate; transform:none;
+  --nav-rail-tone:244; --nav-frame-tone:255; --nav-ink-tone:32;
+  --water-shine:#ffffffd9; --water-base:#d4e5f124; --water-shadow:#3b517631;
+  --water-rim:#58719550; --water-sheen:#ffffff72;
+}
+html[data-liquid-buttons][data-palette=dark] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings)) {
+  --nav-rail-tone:38; --nav-frame-tone:33; --nav-ink-tone:246;
+  --water-shine:#ffffff8a; --water-base:#5266891c; --water-shadow:#0004;
+  --water-rim:#c3d6ff36; --water-sheen:#ffffff36;
+}
+html[data-liquid-buttons] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings))::before,
+.button-water {
+  position:absolute; inset:0; width:100%; height:100%; border-radius:inherit;
+  pointer-events:none; z-index:-1; transform:var(--water-pose,none); transform-origin:center;
+}
+html[data-liquid-buttons] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings))::before {
+  content:"";
+  background:
+    radial-gradient(ellipse 52% 13% at var(--light-x,36%) var(--light-y,0%),var(--water-shine),transparent),
+    radial-gradient(ellipse 50% 11% at calc(100% - var(--light-x,36%)) 100%,var(--water-sheen),transparent),
+    linear-gradient(155deg,var(--water-base),transparent 54%,var(--water-base));
+  box-shadow:inset 0 1px 1px var(--water-shine),inset 0 -1px 1px var(--water-sheen),
+    inset 0 0 0 1px var(--water-rim),inset 0 -3px 4px -3px var(--water-shadow),0 2px 4px -2px var(--water-shadow)
+}
+html[data-liquid-buttons] [data-water]::before {
+  -webkit-backdrop-filter:saturate(140%) blur(3px); backdrop-filter:saturate(140%) blur(3px)
+}
+.button-water { display:block }
+.chat-lift .button-water { display:none }
+.chat-lift .room::before { transform:none }

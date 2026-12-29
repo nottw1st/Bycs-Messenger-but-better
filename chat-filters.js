@@ -99,18 +99,22 @@ uniform sampler2D u_labels;
 uniform vec2 u_size, u_rail, u_light;
 uniform vec3 u_tones;
 uniform vec4 u_lens;
-uniform float u_held;
+uniform float u_held, u_corner;
 
 vec2 capsuleVector(vec2 centered, vec2 size) {
-  vec2 halfLine = (size - min(size.x, size.y)) * .5;
+  float radius = min(size.x, size.y) * .5;
+  if (u_corner >= 0.) radius = min(radius, u_corner);
+  vec2 halfLine = size * .5 - radius;
   return centered - clamp(centered, -halfLine, halfLine);
 }
 
 void main() {
   vec2 center = u_lens.xy + u_lens.zw * .5;
-  vec2 point = v_point * u_size - ${margin}. - center;
+  bool button = u_corner >= 0.;
+  vec2 point = v_point * u_size - (button ? 0. : ${margin}.) - center;
   vec2 outward = capsuleVector(point, u_lens.zw);
   float radius = min(u_lens.z, u_lens.w) * .5;
+  if (button) radius = min(u_corner, radius);
   float distanceToAxis = length(outward);
   float depth = radius - distanceToAxis;
   if (depth < -1.) discard;
@@ -124,7 +128,7 @@ void main() {
   // Limit optical thickness on a small round control so the rim cannot repeat its icon.
   float thickness = min(16. + 10. * u_held, u_rail.x * .21);
   vec2 samplePoint = center + point / mix(1.035, 1.13, u_held) + ray.xy / -ray.z * thickness;
-  float railDistance = length(capsuleVector(samplePoint - u_rail * .5, u_rail)) - u_rail.y * .5;
+  float railDistance = length(capsuleVector(samplePoint - u_rail * .5, u_rail)) - (button ? radius : u_rail.y * .5);
   float insideRail = 1. - smoothstep(-.8, .7, railDistance);
   float railEdge = exp(-abs(railDistance + .8) * 1.12);
   float material = mix(u_tones.y, u_tones.x, insideRail);
@@ -155,6 +159,12 @@ void main() {
   // Keep the glass clear over dark surfaces while retaining the rim and refracted labels.
   float darkCoverage = max(mix(.18, .3, u_held), max(reflection, ink));
   float alpha = smoothstep(-.7, .7, depth) * mix(darkCoverage, mix(.91, 1., u_held), daylight);
+  // Preserve the button's tint, native emoji, images and text above the glass.
+  if (button) {
+    float glint = min(.87, reflection + railEdge * .12 + crest * .12);
+    alpha = smoothstep(-.7, .7, depth) * max(glint, skirt * .16 + .045 + u_held * .055);
+    material = mix(material, 1., glint);
+  }
   gl_FragColor = vec4(vec3(material), alpha);
 }`;
 function compile(gl, type, source) {
@@ -213,7 +223,7 @@ function drawLabels(context, rail, buttons) {
         }
     }
 }
-function createWaterLens(canvas,renderCanvas) {
+function createWaterLens(canvas,renderCanvas,buttonMode=false) {
     const surface = canvas.getContext('2d',{alpha:true});
     const gl = renderCanvas.getContext('webgl', {
         alpha: true,
@@ -272,17 +282,19 @@ function createWaterLens(canvas,renderCanvas) {
     const lens = gl.getUniformLocation(program, 'u_lens');
     const light = gl.getUniformLocation(program, 'u_light');
     const held = gl.getUniformLocation(program, 'u_held');
+    const corner = gl.getUniformLocation(program, 'u_corner');
     return {
-        sync (rail, buttons) {
+        sync (rail, buttons, radius=-1) {
             const width = rail.clientWidth;
             const height = rail.clientHeight;
             if (!width || !height) return;
-            const density = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5));
+            const density = buttonMode ? Math.min(2, 1024 / Math.max(width,height)) :
+                Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5));
             const labelDensity = Math.min(4, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(width, height));
-            const outputWidth = width + margin * 2;
-            const outputHeight = height + margin * 2;
-            labels.width = Math.ceil(width * labelDensity);
-            labels.height = Math.ceil(height * labelDensity);
+            const outputWidth = width + (buttonMode ? 0 : margin * 2);
+            const outputHeight = height + (buttonMode ? 0 : margin * 2);
+            labels.width = buttonMode ? 1 : Math.ceil(width * labelDensity);
+            labels.height = buttonMode ? 1 : Math.ceil(height * labelDensity);
             context.setTransform(labels.width / width, 0, 0, labels.height / height, 0, 0);
             drawLabels(context, rail, buttons);
             renderCanvas.width = canvas.width = Math.ceil(outputWidth * density);
@@ -292,6 +304,7 @@ function createWaterLens(canvas,renderCanvas) {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, labels);
             gl.uniform2f(size, outputWidth, outputHeight);
             gl.uniform2f(railSize, width, height);
+            gl.uniform1f(corner,radius);
             const css = getComputedStyle(rail);
             const tone = (property)=>Number(css.getPropertyValue(property)) / 255;
             gl.uniform3f(tones, tone('--nav-rail-tone'), tone('--nav-frame-tone'), tone('--nav-ink-tone'));
@@ -437,6 +450,7 @@ function measure() {
 function configure() {
     const {glass: preference} = document.documentElement.dataset;
     glass = preference !== "off" && !flat.matches;
+    document.documentElement.toggleAttribute("data-liquid-buttons",glass);
     const enabled = glass;
     if (enabled !== useOptics) {
         useOptics = enabled;
@@ -710,45 +724,120 @@ function installSettingsLens(button) {
     sync();
 }
 installSettingsLens(document.getElementById("open-settings"));
-// Give the standalone action buttons the same damped response.
-const initialized = new WeakSet();
-function attachSpring(control) {
-    const idle = [0,0,100,100,50,0];
-    const spring = createLensSpring(([x,y,width,height]) => {
-        control.style.setProperty("--light-x",(34+x*6)+"%");
-        control.style.transform = "translate("+x+"px,"+y+"px) scale("+width/100+","+height/100+")";
+// One movable optical surface for all other buttons, including newly rendered
+// messages, menus and dialogs. Keep native button content and hit boxes fixed.
+function installButtonLens() {
+    const surface = document.createElement("canvas");
+    surface.className = "button-water";
+    surface.setAttribute("aria-hidden","true");
+    const renderer = document.createElement("canvas");
+    let lens, attempted = false, host, pointer, width, height, resting;
+    const watch = new ResizeObserver(() => {
+        if (host && (!host.isConnected || host.clientWidth !== width || host.clientHeight !== height)) reset();
     });
-    let pointer = null;
-    let origin;
-    spring.move(idle,true);
-    function deform(event) {
-        if (pointer !== event.pointerId) return;
-        const x = resistLensPull(event.clientX-origin.x,12);
-        const y = resistLensPull(event.clientY-origin.y,10);
-        spring.move([x*.46,y*.46,105+Math.abs(x)*.5,92+Math.abs(y)*.45,50,0]);
+    function reset() {
+        motion.stop();
+        watch.disconnect();
+        surface.remove();
+        if (host) {
+            for (const name of ["--water-pose","--light-x","--light-y"]) host.style.removeProperty(name);
+            host.removeAttribute("data-water");
+        }
+        host = pointer = null;
+    }
+    const motion = createLensSpring(([left,top,w,h,lx,ly]) => {
+        if (!host) return;
+        if (!host.isConnected || (resting && w === width && h === height && left === 0 && top === 0)) return reset();
+        const x = left+(w-width)/2, y = top+(h-height)/2;
+        host.style.setProperty("--water-pose","translate("+x+"px,"+y+"px) scale("+w/width+","+h/height+")");
+        host.style.setProperty("--light-x",lx+"%");
+        host.style.setProperty("--light-y",ly+"%");
+        lens?.paint([0,0,width,height,lx,ly],Boolean(pointer));
+    });
+    function activate(target) {
+        if (!glass || reduceMotion.matches || !(target instanceof Element)) return false;
+        const button = target.closest("button,.account-actions a");
+        if (!button || button.matches(":disabled,[aria-disabled=true],#open-settings,.chat-filters button")) return false;
+        resting = false;
+        if (host === button) return true;
+        reset();
+        width = button.clientWidth;
+        height = button.clientHeight;
+        if (!width || !height) return false;
+        host = button;
+        if (!attempted) {
+            attempted = true;
+            lens = createWaterLens(surface,renderer,true);
+        }
+        if (lens) {
+            const radius = Math.max(1,parseFloat(getComputedStyle(button).borderTopLeftRadius) || 1);
+            lens.sync(button,[],radius);
+            button.append(surface);
+        }
+        host.dataset.water = "hover";
+        watch.observe(host);
+        motion.move([0,0,width,height,45,0],true);
+        return true;
+    }
+    function pull(dx,dy) {
+        const x = resistLensPull(dx,10), y = resistLensPull(dy,10);
+        const dw = 6+Math.abs(x)*.6, dh = 6+Math.abs(y)*.6;
+        motion.move([x*.46-dw/2,y*.46-dh/2,width+dw,height+dh,45+x*3,4+y]);
     }
     function release() {
+        if (!host || resting) return;
         pointer = null;
-        spring.move(idle,reduceMotion.matches);
-        window.removeEventListener("pointerup",release);
-        window.removeEventListener("pointercancel",release);
-        window.removeEventListener("blur",release);
+        resting = true;
+        host.dataset.water = "return";
+        motion.move([0,0,width,height,45,0]);
     }
-    control.addEventListener("pointerdown",event => {
-        if (event.button !== 0 || !event.isPrimary || reduceMotion.matches || document.documentElement.dataset.glass === "off") return;
-        origin = {x:event.clientX,y:event.clientY};
-        pointer = event.pointerId;
-        deform(event);
-        window.addEventListener("pointerup",release);
-        window.addEventListener("pointercancel",release);
-        window.addEventListener("blur",release);
+    function hover(e) {
+        if (pointer || e.buttons || e.pointerType !== "mouse" || !activate(e.target)) return;
+        const box = host.getBoundingClientRect();
+        const x = (e.clientX-box.left)/box.width, y = (e.clientY-box.top)/box.height;
+        motion.move([-2+(x-.5)*4,-2+(y-.5)*4,width+4,height+4,12+x*76,-5+y*18]);
+    }
+    function press(e) {
+        if (!activate(e.target)) return;
+        pointer = {id:e.pointerId,x:e.clientX,y:e.clientY};
+        host.dataset.water = "press";
+        motion.press();
+        pull(0,0);
+    }
+    document.addEventListener("pointerover",hover,true);
+    document.addEventListener("pointerdown",e => {
+        if (e.isPrimary && e.button === 0) press(e);
+    },true);
+    document.addEventListener("pointermove",e => {
+        if (pointer && pointer.id === e.pointerId) pull(e.clientX-pointer.x,e.clientY-pointer.y);
+        else hover(e);
+    },true);
+    document.addEventListener("pointerout",e => {
+        if (host && host.contains(e.target) && !host.contains(e.relatedTarget)) release();
+    },true);
+    for (const type of ["pointerup","pointercancel"]) window.addEventListener(type,e => {
+        if (pointer?.id === e.pointerId) release();
+    },true);
+    document.addEventListener("keydown",e => {
+        if (!e.repeat && !pointer && (e.key === " " || e.key === "Enter")) press(e);
+    },true);
+    document.addEventListener("keyup",e => {
+        if (pointer && pointer.id === undefined && (e.key === " " || e.key === "Enter")) release();
+    },true);
+    // Safari blurs an already focused button on pointerdown, before pointerup.
+    document.addEventListener("focusout",e => {
+        if (host === e.target && pointer?.id === undefined) release();
+    },true);
+    renderer.addEventListener("webglcontextlost",e => {
+        e.preventDefault();
+        lens = undefined;
+        reset();
     });
-    control.addEventListener("pointermove",deform);
+    renderer.addEventListener("webglcontextrestored",() => { attempted = false; });
+    window.addEventListener("blur",reset);
+    window.addEventListener("bycs-preferences",reset);
+    flat.addEventListener("change",reset);
+    reduceMotion.addEventListener("change",reset);
 }
-document.addEventListener("pointerdown",event => {
-    const control = event.target.closest("button,.account-actions a");
-    if (!control || control.closest(".chat-filters,#open-settings,.chat-item") || initialized.has(control)) return;
-    initialized.add(control);
-    attachSpring(control);
-},true);
+installButtonLens();
 })();

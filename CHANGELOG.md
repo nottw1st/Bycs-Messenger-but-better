@@ -1,5 +1,20 @@
 # Release Notes
 
+## 1.1.2 · Liquid Glass · 29. Dezember 2026
+
+### Liquid Glass für alle Buttons
+
+- **Licht und Bewegung** – Beim Antippen oder Drücken federt die Glasfläche. Mit der Maus wandert der Lichtreflex über den Button.
+- **Auch im Chat** – Der Effekt gilt für Chatliste, Versand, Passwortchat, Reaktionen, Menüs und Dialoge. Die Beschriftung bleibt an ihrem Platz.
+- **Weniger Bewegung** – Unter Einstellungen → Darstellung → Glaslinse kannst du den Effekt ausschalten. Die Einstellung für reduzierte Bewegung deines Geräts wird berücksichtigt.
+
+### Rückblick · 27.–29. Dezember
+
+- **Passwortchat und Erwähnungen** – Das Schloss öffnet den geschützten Chat. Im normalen Chat zeigt @ die Personenliste. Eigene Erwähnungen sind blau markiert.
+- **Nachrichten und Profil** – Neu sind 48 Emoji-Reaktionen, Glitch-Spoiler, GIF-Profilbilder und Statistiken zu Reaktionen und Lesebestätigungen.
+- **Versand und Privatsphäre** – Über das Plus kannst du Nachrichten planen oder zwei Chats getrennt anschreiben. Tippanzeige und Lesebestätigungen lassen sich einzeln abschalten.
+- **Persönliche Anpassungen** – Verschiebe Chats durch Halten und Ziehen. Lege fest, bei wem du einen Hinweis beim Tippen bekommen möchtest und wie er aussieht.
+
 ## 1.1.1 · Was ist neu? · 27.–29. Dezember 2026
 
 ### 29. Dezember
