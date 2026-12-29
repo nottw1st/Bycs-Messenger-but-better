@@ -8,6 +8,8 @@ Der Client ist direkt im Browser über [GitHub Pages](https://nottw1st.github.io
 
 [Release Notes](CHANGELOG.md) findest du auch im Client unter **Einstellungen → Hilfe**.
 
+**Was ist neu?** öffnet sich beim ersten Start nach einem Update. Mit **Weiter** oder Escape bestätigst du die Anzeige für diesen Browser. Die GitHub-Pages-Version erkennt Updates am veröffentlichten Commit, der lokale Client an der Paketversion. Der Bildschirm liest den obersten Versionsabschnitt aus [CHANGELOG.md](CHANGELOG.md).
+
 ## Lokal starten
 
 Mit Node.js 24 im Projektordner:

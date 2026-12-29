@@ -98,9 +98,10 @@
     } else if (category === "Anrufe") {
       section.append(element("p","Anrufe laufen im offiziellen Messenger. Dort lassen sich Mikrofon, Kamera und Audiogeräte für Anrufe verwalten."));
     } else if (category === "Hilfe") {
-      section.append(element("h4","Neu in Version 1.1.0"),
-        element("p","Das Schloss neben dem Plus öffnet den Passwortchat. Vereinbart euer Passwort außerhalb von ByCS. Andere im Raum können die Aktivität bemerken."),
-        link("Alle Release Notes","https://github.com/nottw1st/Bycs-Messenger-but-better/blob/main/CHANGELOG.md"));
+      const updates = element("button","Was ist neu?");
+      updates.setAttribute("aria-haspopup","dialog");
+      updates.onclick = () => window.dispatchEvent(new Event("bycs-show-updates"));
+      section.append(updates,link("Alle Release Notes","https://github.com/nottw1st/Bycs-Messenger-but-better/blob/main/CHANGELOG.md"));
       section.append(link("Anleitungen zum Messenger","https://www.bycs.de/themenkomplex/messenger/einstellungen/index.html"),
         link("Häufige Fragen","https://www.bycs.de/hilfe-und-tutorials/messenger/faq-zum-messenger/index.html"),
         link("Datenschutz","https://www.bycs.de/rechtliche-dokumente/messenger/datenschutz/index.html"),

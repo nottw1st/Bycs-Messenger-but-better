@@ -594,3 +594,31 @@ html[data-glass] #password-chat .password-primary { background:#235791; color:wh
   #password-chat { padding:15px }
   #password-open,#composer .spoiler-control,#delivery-options { width:37px }
 }
+
+#updates {
+  width:min(475px,94vw); max-width:none; max-height:min(86dvh,760px); overflow:hidden;
+  padding:0; color:var(--control-ink); background:var(--settings-bg,#fafcff); border-color:var(--control-line);
+  border-radius:28px; box-shadow:0 20px 70px #112c543d
+}
+#updates[open] { display:flex; flex-direction:column }
+#updates header {
+  flex:none; display:flex; align-items:center; gap:14px; padding:22px;
+  background:linear-gradient(130deg,#378bfc21,#9887f514 65%,transparent)
+}
+#updates header svg {
+  flex:none; width:52px; height:52px; padding:9px; color:white; border-radius:17px;
+  background:linear-gradient(145deg,#65bfff,#3365cd 65%,#7458cc); box-shadow:var(--rim)
+}
+#updates-title { font-size:clamp(21px,5vw,25px); letter-spacing:-.8px }
+#updates-list { overflow:auto; min-height:0; padding:0 23px 10px; overscroll-behavior:contain }
+#updates-list:focus-visible { outline:2px solid var(--control-focus); outline-offset:-3px }
+#updates-list h3 { margin:18px 0 3px; font-size:14px; color:var(--control-focus) }
+#updates-list p { margin:0; padding:11px 0; font-size:14px; line-height:1.45 }
+#updates-list p + p { border-top:1px solid #7e94b42e }
+#updates-list strong { display:block; font-size:16px; margin-bottom:2px }
+html[data-glass] #updates-done { flex:none; margin:14px 20px 20px; background:#235ba8; color:white; box-shadow:none }
+@media(max-height:500px) {
+  #updates header { padding:9px 16px }
+  #updates header svg { height:40px; width:40px; padding:6px; border-radius:13px }
+  html[data-glass] #updates-done { margin:6px 16px 10px }
+}

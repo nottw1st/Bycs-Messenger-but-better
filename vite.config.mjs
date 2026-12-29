@@ -6,6 +6,7 @@ const standaloneScripts = ["chat-filters.js", "settings.js"];
 
 export default defineConfig({
   base: "./",
+  define: { "import.meta.env.VITE_REVISION": JSON.stringify(process.env.GITHUB_SHA || "") },
   build: { rollupOptions: { input: { client: "index.html", legacy: "live.html" } } },
   plugins: [{
     name: "standalone-scripts",

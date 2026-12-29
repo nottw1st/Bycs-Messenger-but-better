@@ -3,6 +3,7 @@ import { avatar, clearAvatars, roomAvatar } from "./avatars.js";
 import { createTypingAlerts } from "./typing-alerts.mjs";
 import { installDelivery } from "./delivery.js";
 import { installPasswordChat } from "./password-chat.js";
+import { showUpdates } from "./whats-new.js";
 import { installChatOrder } from "./chat-order.mjs";
 import { attachComposer } from "./mention-picker.js";
 import { messageContent, mentionsUser } from "./rich-messages.mjs";
@@ -483,7 +484,7 @@ function render(autoReceipt = true) {
 async function markRead() {
   if (document.documentElement.dataset.receipt === "off") return;
   const pane = $("thread");
-  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("password-chat").open || document.hidden || !pane.clientHeight ||
+  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("password-chat").open || $("updates").open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
   const room = active;
   const userId = client.getUserId();
@@ -508,6 +509,7 @@ async function markRead() {
   finally { receiptInFlight = false; }
 }
 $("thread").onscroll = () => { markRead(); chatHistory.schedule(); };
+$("updates").addEventListener("close",markRead);
 document.addEventListener("visibilitychange",() => {
   if (!document.hidden) { markRead(); chatHistory.schedule(); }
 });
@@ -571,6 +573,7 @@ async function checkDevice() {
   if (trusted) {
     $("connection-prompt").hidden = true;
     status("Verbunden");
+    showUpdates();
   } else {
     showConnection("Zugriff bestätigen","Bestätige dieses Gerät mit einer verifizierten ByCS-Sitzung.",true);
   }
@@ -704,6 +707,7 @@ async function start() {
   if (!auth) {
     $("login-prompt").hidden = false;
     status("Melde dich mit deinem Schulkonto an, um deine Chats zu öffnen.");
+    showUpdates();
     return;
   }
   const saved = saveSession(auth,remember);

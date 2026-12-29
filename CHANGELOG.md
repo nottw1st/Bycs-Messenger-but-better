@@ -1,5 +1,22 @@
 # Release Notes
 
+## 1.1.1 · Was ist neu? · 27.–29. Dezember 2026
+
+### 29. Dezember
+
+- **Passwortchat** – Öffnet das Schloss neben dem Plus und gebt dasselbe Passwort ein. Andere im Raum können die Aktivität bemerken.
+- **Erwähnungen** – Tippe @ und wähle eine Person aus. Eigene Erwähnungen erkennst du an der blauen Markierung.
+- **Reaktionen und Spoiler** – Wähle aus 48 Emojis oder gib ein eigenes ein. Das Augensymbol verdeckt Text bis zum Antippen.
+- **GIFs und Statistik** – Nutze ein GIF als Profilbild. Das Balkensymbol zeigt Reaktionen und sichtbare Lesebestätigungen.
+- **Update-Übersicht** – Nach jedem Update erscheint dieser Überblick einmal. Du findest ihn auch unter Einstellungen → Hilfe.
+
+### 28. Dezember
+
+- **Privatsphäre** – Stelle deine Tippanzeige und Lesebestätigungen unabhängig voneinander ein.
+- **Versandoptionen** – Plane über das Plus eine Nachricht oder sende zwei unterschiedliche Texte an zwei getrennte Chats.
+- **Tippbenachrichtigungen** – Wähle eine Person und passe Text, Farbe, Position und Dauer des Hinweises an.
+- **Chatliste und Glasoptik** – Halte einen Chat gedrückt und ziehe ihn an seine neue Position. Das Zahnrad hat jetzt den Glaseffekt der Filterleiste.
+
 ## 1.1.0 · Passwortchat und Erwähnungen · 29. Dezember 2026
 
 ### Neu
