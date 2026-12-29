@@ -1,5 +1,19 @@
 # Release Notes
 
+## 1.1.3 · Korrigierte Glaslinse · 29. Dezember 2026
+
+### Liquid Glass
+
+- **Eine Linse für alle Buttons** – Die Buttons verwenden jetzt die gleiche Glasfläche und Federbewegung wie das Zahnrad. Beim Gedrückthalten bewegen sich Text, Symbole und Emojis durch die Linse.
+- **Bedienung** – Die Klickfläche bleibt beim Ziehen an ihrem Platz. Die Glaslinse lässt sich unter Einstellungen → Darstellung abschalten.
+
+### Rückblick · 27.–29. Dezember
+
+- **Chatten** – Das Schloss öffnet den Passwortchat. Im normalen Chat zeigt @ die Personenliste. Eigene Erwähnungen sind blau markiert.
+- **Nachrichten und Profil** – 48 Emoji-Reaktionen, Glitch-Spoiler, GIF-Profilbilder und Statistiken zu Lesebestätigungen und Reaktionen.
+- **Versand und Privatsphäre** – Über das Plus kannst du Nachrichten planen oder zwei Chats getrennt anschreiben. Tippanzeige und Lesebestätigungen lassen sich einzeln abschalten.
+- **Anpassungen** – Verschiebe Chats durch Halten und Ziehen. Lege fest, bei wem du einen Hinweis beim Tippen bekommen möchtest und wie er aussieht.
+
 ## 1.1.2 · Liquid Glass · 29. Dezember 2026
 
 ### Liquid Glass für alle Buttons

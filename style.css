@@ -135,26 +135,26 @@ form textarea { background:transparent; border:0; resize:none }
 .chat-filters button[aria-pressed=true] { color:#164d3b; cursor:grab }
 .chat-filters button:active { transform:none }
 .filter-thumb { position:absolute; z-index:4; pointer-events:none; border-radius:999px; background:transparent; box-shadow:inset 0 0 0 1px #79858f66 }
-:is(.chat-filters,#open-settings)[data-optics] .filter-thumb {
+:is(.chat-filters,[data-lens])[data-optics] .filter-thumb {
   box-shadow:0 0 0 .5px rgb(0 0 0 / 15%),0 2px 7px rgb(0 0 0 / 17%);
 }
-[data-palette=dark] :is(.chat-filters,#open-settings) .filter-thumb {
+[data-palette=dark] :is(.chat-filters,[data-lens]) .filter-thumb {
   box-shadow:inset 0 0 0 1px #ffffff42;
 }
-[data-palette=dark][data-glass=on] :is(.chat-filters,#open-settings) .filter-thumb {
+[data-palette=dark][data-glass=on] :is(.chat-filters,[data-lens]) .filter-thumb {
   background:radial-gradient(ellipse at var(--lens-light-x,45%) var(--lens-light-y,0%),#ffffff12,transparent 58%);
   box-shadow:inset 0 0 0 1px #ffffff42, inset 0 1.5px 1px #ffffff23, 0 1px 2px #0001;
 }
-:is(.chat-filters,#open-settings) canvas { display:none; position:absolute; pointer-events:none; z-index:1; top:calc(-1 * var(--water-margin)); left:calc(-1 * var(--water-margin)); width:calc(100% + 2 * var(--water-margin)); height:calc(100% + 2 * var(--water-margin)) }
-:is(.chat-filters,#open-settings)[data-optics] canvas { display:block }
-[data-palette=dark][data-glass=on] :is(.chat-filters,#open-settings)[data-optics] .filter-thumb {
+.chat-filters canvas { display:none; position:absolute; pointer-events:none; z-index:1; top:calc(-1 * var(--water-margin)); left:calc(-1 * var(--water-margin)); width:calc(100% + 2 * var(--water-margin)); height:calc(100% + 2 * var(--water-margin)) }
+.chat-filters[data-optics] canvas { display:block }
+[data-palette=dark][data-glass=on] :is(.chat-filters,[data-lens])[data-optics] .filter-thumb {
   background:transparent;
   box-shadow:0 2px 6px rgb(0 0 0 / 5%);
 }
 .chat-filters button span { display:inline-block; position:relative; z-index:2 }
-.chat-filters[data-refracting] button > :is(span,svg),#open-settings[data-refracting] svg { clip-path:var(--lens-label-clip) }
+.chat-filters[data-refracting] button > :is(span,svg),[data-lens][data-refracting] .lens-ink { clip-path:var(--lens-label-clip) }
 @media (prefers-reduced-motion:no-preference) {
-  .chat-filters[data-dragging=true][data-optics] canvas,#open-settings[data-refracting] canvas { z-index:3 }
+  .chat-filters[data-dragging=true][data-optics] canvas { z-index:3 }
 }
 @media (max-width:680px) { aside { padding-top:max(18px,env(safe-area-inset-top)) } }
 @media(max-height:520px) { aside { overflow:auto } #rooms { flex:none; overflow:visible } }
@@ -407,7 +407,7 @@ html[data-palette] #send {
   background:linear-gradient(145deg,#2c64a5,#1e4b83);
 }
 .chat-filters { box-shadow:inset 0 0 0 1px var(--filter-edge) }
-:is(.chat-filters,#open-settings) .filter-thumb { outline:1px solid var(--filter-edge); outline-offset:-1px }
+:is(.chat-filters,[data-lens]) .filter-thumb { outline:1px solid var(--filter-edge); outline-offset:-1px }
 html :is(#settings nav button,button,a,input,select,textarea):focus-visible {
   outline:2px solid var(--control-focus);
   outline-offset:2px;
@@ -457,16 +457,6 @@ html :is(#settings nav button,button,a,input,select,textarea):focus-visible {
   #rooms.reordering .chat-item:not(.chat-slot) { transition:none }
   .chat-lift { animation:none; scale:1 }
 }
-#open-settings { position:relative; isolation:isolate; overflow:visible; --nav-rail-tone:244; --nav-frame-tone:255; --nav-ink-tone:32 }
-[data-palette=dark] #open-settings { --nav-frame-tone:33; --nav-rail-tone:38; --nav-ink-tone:246 }
-#open-settings svg { position:relative; z-index:2; pointer-events:none }
-#open-settings:not([data-lens]) .filter-thumb { display:none }
-html[data-glass=on] #open-settings[data-lens] {
-  border:none; background:transparent; box-shadow:none; transform:none; filter:none;
-  backdrop-filter:none; -webkit-backdrop-filter:none
-}
-#open-settings[data-lens]:not([data-optics]) .filter-thumb { background:var(--control-glass); z-index:1; box-shadow:var(--rim) }
-
 .typing-settings { min-width:0 }
 .typing-settings legend { font-weight:650 }
 .typing-settings select,.typing-settings input[type=text] { min-width:0 }
@@ -623,36 +613,35 @@ html[data-glass] #updates-done { flex:none; margin:14px 20px 20px; background:#2
   html[data-glass] #updates-done { margin:6px 16px 10px }
 }
 
-/* The rail and gear already have dedicated glass surfaces. All other controls
-   keep a lightweight rim at rest and share the moving optical layer. */
-html[data-liquid-buttons] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings)) {
-  position:relative; isolation:isolate; transform:none;
+/* Standalone buttons, including Settings, use the same material as the rail.
+   Keep the hit box stationary while the shader moves behind the DOM labels. */
+.button-water { display:none }
+.water-label { display:inline-block; max-width:100%; pointer-events:none }
+html[data-liquid-buttons] [data-lens] {
   --nav-rail-tone:244; --nav-frame-tone:255; --nav-ink-tone:32;
-  --water-shine:#ffffffd9; --water-base:#d4e5f124; --water-shadow:#3b517631;
-  --water-rim:#58719550; --water-sheen:#ffffff72;
+  position:relative; isolation:isolate; overflow:visible; border-radius:999px;
+  background:transparent !important; color:var(--control-ink) !important;
+  border-color:transparent !important; box-shadow:none !important; filter:none;
+  transform:none; backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-html[data-liquid-buttons][data-palette=dark] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings)) {
-  --nav-rail-tone:38; --nav-frame-tone:33; --nav-ink-tone:246;
-  --water-shine:#ffffff8a; --water-base:#5266891c; --water-shadow:#0004;
-  --water-rim:#c3d6ff36; --water-sheen:#ffffff36;
+html[data-liquid-buttons][data-palette=dark] [data-lens] {
+  --nav-frame-tone:33; --nav-rail-tone:38; --nav-ink-tone:246
 }
-html[data-liquid-buttons] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings))::before,
-.button-water {
-  position:absolute; inset:0; width:100%; height:100%; border-radius:inherit;
-  pointer-events:none; z-index:-1; transform:var(--water-pose,none); transform-origin:center;
+html[data-liquid-buttons] [data-lens] > .button-water {
+  display:block; top:0; left:0; width:100%; height:100%; z-index:-1;
+  outline:1px solid var(--filter-edge); outline-offset:-1px;
 }
-html[data-liquid-buttons] :is(button,.account-actions a):not(:where(.chat-filters button,#open-settings))::before {
-  content:"";
-  background:
-    radial-gradient(ellipse 52% 13% at var(--light-x,36%) var(--light-y,0%),var(--water-shine),transparent),
-    radial-gradient(ellipse 50% 11% at calc(100% - var(--light-x,36%)) 100%,var(--water-sheen),transparent),
-    linear-gradient(155deg,var(--water-base),transparent 54%,var(--water-base));
-  box-shadow:inset 0 1px 1px var(--water-shine),inset 0 -1px 1px var(--water-sheen),
-    inset 0 0 0 1px var(--water-rim),inset 0 -3px 4px -3px var(--water-shadow),0 2px 4px -2px var(--water-shadow)
+html[data-liquid-buttons] [data-lens]:not([data-optics]) > .button-water {
+  background:var(--control-glass); box-shadow:var(--rim)
 }
-html[data-liquid-buttons] [data-water]::before {
-  -webkit-backdrop-filter:saturate(140%) blur(3px); backdrop-filter:saturate(140%) blur(3px)
+html[data-liquid-buttons] [data-lens][data-water] { z-index:3 }
+html[data-liquid-buttons] [data-lens] > svg { pointer-events:none }
+html[data-liquid-buttons] #open-settings { border:none }
+html[data-liquid-buttons] :is(#send,#updates-done,.password-primary,#delivery-submit,.ticks.read)[data-lens] {
+  color:var(--control-focus) !important;
 }
-.button-water { display:block }
-.chat-lift .button-water { display:none }
-.chat-lift .room::before { transform:none }
+html[data-liquid-buttons] [data-lens]:is([aria-pressed=true],[aria-current=true]) > .button-water {
+  outline:2px solid var(--control-focus); outline-offset:-2px;
+}
+html[data-liquid-buttons] .room[data-lens] { padding-inline:17px }
+html[data-liquid-buttons] .glitch-spoiler[data-lens] { padding-inline:10px }
