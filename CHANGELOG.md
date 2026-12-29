@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.4 · Reaktionen im Detail · 29. Dezember 2026
+
+### Wer hat wie reagiert?
+
+- **Namen und Emojis** – Tippe auf eine Reaktion unter einer Nachricht. Du siehst alle Personen, die dieses Emoji verwendet haben. Unter „Alle“ stehen die Reaktionen jeder Person zusammen.
+- **Übersicht öffnen** – Wähle im Nachrichtenmenü „Reaktionen anzeigen“. Auch in schreibgeschützten Chats kannst du die Liste ansehen.
+- **Eigene Reaktion ändern** – Das Öffnen der Liste ändert keine Reaktion. Wähle ein Emoji und tippe auf „Reagieren“ oder „Entfernen“. Über das Nachrichtenmenü kannst du weiterhin direkt reagieren.
+
 ## 1.1.3 · Korrigierte Glaslinse · 29. Dezember 2026
 
 ### Liquid Glass

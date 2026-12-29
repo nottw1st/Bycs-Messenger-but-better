@@ -44,6 +44,7 @@ Die manuelle Reihenfolge gilt für dein Konto in diesem Browser. Neue Chats ersc
 - **Eigene Erwähnungen** – Eine blaue Markierung hebt Nachrichten mit deiner ID in den Matrix-Erwähnungen hervor. In der Chatliste zeigt ein @ hervorgehobene ungelesene Nachrichten an.
 - **Glitch-Spoiler** – Markiere Text und tippe auf das durchgestrichene Auge. Ohne Auswahl wird die ganze Nachricht markiert. Du kannst auch `||Text||` schreiben. Tippe auf den verdeckten Text, um ihn zu lesen oder wieder zu verbergen. Der Client nutzt das Matrix-Spoilerformat. Das ist ein visueller Effekt. Andere Apps können Spoiler anders darstellen oder nur den Platzhalter anzeigen.
 - **Reaktionen** – Öffne an der Nachricht **⋯ → ＋**. Du kannst aus 48 Emojis wählen oder ein anderes Unicode-Emoji eingeben.
+- **Wer hat wie reagiert?** – Tippe auf ein Emoji unter der Nachricht, um die zugehörigen Namen zu sehen. Über **Alle** oder **⋯ → Reaktionen anzeigen** siehst du alle Emojis pro Person. Die Messenger-ID hilft bei gleichen Namen. Die Liste lädt weitere Reaktionen bei Bedarf nach. Erst der separate Button für das ausgewählte Emoji fügt deine Reaktion hinzu oder entfernt sie.
 
 ## Statistik und Profilbilder
 

@@ -1,5 +1,6 @@
 import { EventStatus } from "matrix-js-sdk";
 import { memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
+import { loadReactionPage, reactionPeople, reactionsFor, removeLoadedReaction } from "./reaction-list.mjs";
 
 const emojis = [
   "👍","❤️","😂","😮","😢","🎉","🔥","🙌","✅","👀","🤔","🙏",
@@ -33,7 +34,8 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     const bubble = [...pane.children].find(el => el.dataset.eventId === details.id);
     if (details.kind === "overview") statsButton.focus({preventScroll:true});
     if (!document.activeElement?.matches("#draft")) {
-      bubble?.querySelector(details.kind === "read" ? ".ticks" : ".message-more")?.focus({preventScroll:true});
+      const chip = [...(bubble?.querySelectorAll(".reaction-chip") || [])].find(el => el.dataset.emoji === details.origin);
+      (chip || bubble?.querySelector(details.kind === "read" ? ".ticks" : ".message-more"))?.focus({preventScroll:true});
     }
     details = null;
   });
@@ -85,7 +87,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
   }
   function open(kind, room, id) {
     details = {kind,room,id};
-    title.textContent = ({read:"Gelesen von",reaction:"Emoji-Reaktion",stats:"Nachrichtenstatistik",
+    title.textContent = ({read:"Gelesen von",reaction:"Emoji-Reaktion",reactors:"Reaktionen",stats:"Nachrichtenstatistik",
       overview:actions.inThread() ? "Meine Threadstatistik" : "Meine Chatstatistik"})[kind] || "Nachricht";
     body.replaceChildren();
     note.hidden = true;
@@ -111,6 +113,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     const event = room === details.room && room.findEventById(details.id);
     if (!event || event.isRedacted()) { dialog.close(); return; }
     if (details.kind === "stats") { statistics(event); return; }
+    if (details.kind === "reactors") { renderReactors(details); return; }
     if (details.kind !== "read") return;
     const readers = readersFor(room,event,members,receiptsFor(event));
     if (!readers.length) {
@@ -124,16 +127,92 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     }
     body.replaceChildren(list);
   }
-  function reactionsFor(room, eventId) {
-    const reactions = new Map();
-    const relations = room.relations.getChildEventsForEvent(eventId,"m.annotation","m.reaction");
-    for (const reaction of relations?.getRelations() || []) {
-      const key = reaction.getRelation()?.key;
-      if (typeof key !== "string" || !key || reaction.isRedacted() || reaction.status === EventStatus.NOT_SENT) continue;
-      if (!reactions.has(key)) reactions.set(key,new Map());
-      reactions.get(key).set(reaction.getSender(),reaction);
+  function showReactors(room,event,emoji = null) {
+    if (room !== getRoom() || event.isRedacted() || !getClient()) return;
+    open("reactors",room,event.getId());
+    const view = details;
+    view.filter = view.origin = emoji;
+    view.load = async () => {
+      const client = getClient();
+      const current = () => client && client === getClient() && dialog.open && details === view &&
+        room === getRoom() && !event.isRedacted();
+      if (!current() || view.loading) return;
+      view.loading = true;
+      view.failed = false;
+      renderReactors(view);
+      try {
+        view.next = await loadReactionPage(client,room,event,view.next,current);
+      } catch {
+        view.failed = true;
+      } finally {
+        view.loading = false;
+        if (current()) refresh(false);
+      }
+    };
+    view.load();
+    body.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+  function renderReactors(view) {
+    const {room,id} = view;
+    const self = getClient().getUserId();
+    const reactions = reactionsFor(room,id);
+    if (!reactions.has(view.filter)) view.filter = null;
+    const people = reactionPeople(room,reactions,self,view.filter);
+    const counts = [...reactions].map(([emoji,senders]) => [emoji,senders.size]);
+    const own = reactions.get(view.filter)?.get(self);
+    const allowToggle = Boolean(own || canReact(room,self));
+    const signature = JSON.stringify([people,counts,view.filter,view.loading,view.failed,view.next,allowToggle,own?.status]);
+    if (signature === view.signature) return;
+    view.signature = signature;
+    const scroll = body.querySelector(".reactor-list")?.scrollTop || 0;
+    const focused = body.contains(document.activeElement);
+    const filters = node("div","reaction-filters","");
+    filters.setAttribute("role","group");
+    filters.setAttribute("aria-label","Nach Emoji filtern");
+    function filter(emoji,count) {
+      const label = (emoji ?? "Alle")+" "+count;
+      const item = button("",label,label,() => {
+        if (view.filter === emoji) return;
+        view.filter = emoji;
+        renderReactors(view);
+        body.querySelector(".reactor-list")?.scrollTo(0,0);
+      });
+      item.setAttribute("aria-pressed",String(view.filter === emoji));
+      filters.append(item);
     }
-    return reactions;
+    filter(null,counts.reduce((sum,[,count]) => sum+count,0));
+    for (const [emoji,count] of counts) filter(emoji,count);
+    const list = node("ul","reactor-list","");
+    list.setAttribute("aria-label","Personen und Reaktionen");
+    for (const person of people) {
+      const row = node("li","","");
+      const who = node("div","","");
+      who.append(node("strong","",person.name));
+      if (person.name !== person.id) who.append(node("small","",person.id));
+      row.append(who,node("span","reactor-emojis",person.emojis.join(" ")));
+      list.append(row);
+    }
+    body.replaceChildren(filters,list);
+    list.scrollTop = scroll;
+    if (!people.length && !view.loading && !view.failed) body.append(node("p","","Noch keine Reaktionen."));
+    if (view.loading || view.failed) {
+      body.append(node("small","reaction-hint",view.loading ? "Reaktionen werden geladen …" :
+        "Weitere Reaktionen konnten nicht geladen werden. Die Liste kann unvollständig sein."));
+    }
+    if (!view.loading && (view.failed || view.next)) {
+      const label = view.failed ? "Erneut versuchen" : "Weitere laden";
+      body.append(button("reaction-load",label,label,view.load));
+    }
+    if (view.filter && allowToggle) {
+      const emoji = view.filter;
+      const label = own ? emoji+" entfernen" : "Mit "+emoji+" reagieren";
+      const action = button("reaction-toggle",label,label,() => toggle(room,id,emoji,view));
+      action.disabled = view.loading || Boolean(own?.status);
+      body.append(action);
+    }
+    const selected = filters.querySelector('[aria-pressed="true"]');
+    if (focused) selected.focus({preventScroll:true});
+    selected.scrollIntoView({block:"nearest",inline:"nearest"});
   }
   function statistics(single = null) {
     const {room,members,receiptsFor,timeline} = context;
@@ -199,8 +278,10 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     if (pending.has(key)) return;
     pending.add(key);
     try {
-      if (own) await client.redactEvent(room.roomId,own.getId());
-      else await client.sendEvent(room.roomId,"m.reaction",{
+      if (own) {
+        await client.redactEvent(room.roomId,own.getId());
+        await removeLoadedReaction(room,own.getId());
+      } else await client.sendEvent(room.roomId,"m.reaction",{
         "m.relates_to":{rel_type:"m.annotation",event_id:id,key:emoji}
       });
       if (picker && details === picker) dialog.close();
@@ -272,6 +353,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       list.append(control);
     }
     if (ready && actions.canWrite()) option("↶","Antworten",() => { dialog.close(); actions.reply(event); });
+    if (ready) option("☺","Reaktionen anzeigen",() => showReactors(room,event));
     const count = threadReplyCount(room,event);
     if (!event.status && !actions.inThread() && (count || ready && actions.canWrite())) {
       option("☷",count ? "Thread öffnen" : "Im Thread antworten",() => { dialog.close(); actions.thread(event); });
@@ -313,13 +395,14 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       }));
     if (event.isDecryptionFailure()) return;
     const userId = getClient().getUserId();
-    const mayReact = canReact(room,userId);
     const chips = node("div","message-reactions","");
     for (const [emoji,senders] of reactionsFor(room,id)) {
       const own = senders.has(userId);
       const label = `${emoji} · ${[...senders.keys()].map(id => room.getMember(id)?.name || id).join(", ")}`;
-      const chip = button("reaction-chip",`${emoji} ${senders.size}`,label,() => toggle(room,id,emoji));
-      chip.disabled = !mayReact && !own;
+      const chip = button("reaction-chip",`${emoji} ${senders.size}`,label,() => showReactors(room,event,emoji));
+      chip.dataset.emoji = emoji;
+      chip.setAttribute("aria-haspopup","dialog");
+      chip.setAttribute("aria-label","Reaktionen anzeigen · "+label);
       chip.setAttribute("aria-pressed",String(own));
       chips.append(chip);
     }

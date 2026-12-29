@@ -645,3 +645,27 @@ html[data-liquid-buttons] [data-lens]:is([aria-pressed=true],[aria-current=true]
 }
 html[data-liquid-buttons] .room[data-lens] { padding-inline:17px }
 html[data-liquid-buttons] .glitch-spoiler[data-lens] { padding-inline:10px }
+
+#message-details[data-mode=reactors] {
+  width:min(415px,94vw); max-width:none; max-height:90dvh; padding:19px;
+  overscroll-behavior:contain; overflow-wrap:anywhere
+}
+.reaction-filters {
+  display:flex; gap:7px; padding:6px; margin:9px -5px 5px;
+  overflow-x:auto; overscroll-behavior-x:contain
+}
+.reaction-filters button { flex:none; padding:6px 13px; font-size:15px; min-height:40px }
+.reaction-filters button[aria-pressed=true] { background-color:var(--picked,#dbeafe) }
+.reactor-list {
+  list-style:none; margin:0; padding:0; overflow:auto; max-height:min(42dvh,360px);
+  overscroll-behavior:contain
+}
+.reactor-list li { display:flex; align-items:center; gap:10px; padding:10px 3px }
+.reactor-list li + li { border-top:1px solid #8794aa40 }
+.reactor-list li > div { min-width:0; flex:1 }
+.reactor-list :is(strong,small) { unicode-bidi:isolate }
+.reactor-emojis { font-size:22px; max-width:42%; text-align:end; line-height:1.55 }
+.reaction-hint { margin:8px 0 }
+#message-details[data-mode=reactors] :is(.reaction-toggle,.reaction-load,#close-message-details) {
+  width:100%; margin-top:9px
+}
