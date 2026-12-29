@@ -1,7 +1,12 @@
 import { EventStatus } from "matrix-js-sdk";
 import { memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 
-const emojis = ["👍", "❤️", "😂", "😮", "😢", "🎉", "🔥", "🙌", "✅", "👀", "🤔", "🙏"];
+const emojis = [
+  "👍","❤️","😂","😮","😢","🎉","🔥","🙌","✅","👀","🤔","🙏",
+  "💯","🫡","🫶","😭","💀","🤣","😎","🥹","🤯","🫠","🤩","🥳",
+  "💙","💜","🩷","💚","🖤","🤍","👋","👏","💪","👌","🤝","🤞",
+  "🚀","⚡","✨","🏆","🧠","💡","📚","📝","🎯","⏰","☕","🍕"
+];
 const emojiPattern = /^(?:[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*)$/u;
 
 export function createMessageActions(node, getClient, getRoom, refresh, setStatus, actions) {
@@ -12,6 +17,13 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
   const pending = new Set();
   const pane = document.getElementById("thread");
   const menus = new WeakMap();
+  const statsButton = document.getElementById("chat-stats");
+  let context;
+  statsButton.onclick = () => {
+    if (!context?.room || !getClient()) return;
+    open("overview",context.room,null);
+    statistics();
+  };
   let details;
   let hold, holdTimer, suppressClickUntil = 0;
 
@@ -19,6 +31,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
   dialog.addEventListener("close", () => {
     if (!details || dialog.open) return;
     const bubble = [...pane.children].find(el => el.dataset.eventId === details.id);
+    if (details.kind === "overview") statsButton.focus({preventScroll:true});
     if (!document.activeElement?.matches("#draft")) {
       bubble?.querySelector(details.kind === "read" ? ".ticks" : ".message-more")?.focus({preventScroll:true});
     }
@@ -72,7 +85,8 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
   }
   function open(kind, room, id) {
     details = {kind,room,id};
-    title.textContent = kind === "read" ? "Gelesen von" : kind === "reaction" ? "Emoji-Reaktion" : "Nachricht";
+    title.textContent = ({read:"Gelesen von",reaction:"Emoji-Reaktion",stats:"Nachrichtenstatistik",
+      overview:actions.inThread() ? "Meine Threadstatistik" : "Meine Chatstatistik"})[kind] || "Nachricht";
     body.replaceChildren();
     note.hidden = true;
     dialog.classList.remove("positioned-menu");
@@ -86,10 +100,17 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
         (room.compareEventOrdering(marker,event.getId()) ?? -1) >= 0;
     });
   }
-  function updateReaders(room, members, receiptsFor) {
+  function updateReaders(room, members, receiptsFor, timeline) {
+    if (timeline) context = {room,members,receiptsFor,timeline};
     if (!dialog.open) return;
+    if (details.kind === "overview") {
+      if (!room || room !== details.room || !getClient()) dialog.close();
+      else statistics();
+      return;
+    }
     const event = room === details.room && room.findEventById(details.id);
     if (!event || event.isRedacted()) { dialog.close(); return; }
+    if (details.kind === "stats") { statistics(event); return; }
     if (details.kind !== "read") return;
     const readers = readersFor(room,event,members,receiptsFor(event));
     if (!readers.length) {
@@ -108,11 +129,61 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     const relations = room.relations.getChildEventsForEvent(eventId,"m.annotation","m.reaction");
     for (const reaction of relations?.getRelations() || []) {
       const key = reaction.getRelation()?.key;
-      if (!key || reaction.isRedacted() || reaction.status === EventStatus.NOT_SENT) continue;
+      if (typeof key !== "string" || !key || reaction.isRedacted() || reaction.status === EventStatus.NOT_SENT) continue;
       if (!reactions.has(key)) reactions.set(key,new Map());
       reactions.get(key).set(reaction.getSender(),reaction);
     }
     return reactions;
+  }
+  function statistics(single = null) {
+    const {room,members,receiptsFor,timeline} = context;
+    const self = getClient().getUserId();
+    const events = single ? [single] : timeline.filter(event => event.getSender() === self && !event.status &&
+      event.getType() === "m.room.message" && !event.isRedacted() && !event.isRelation("m.replace"));
+    const reactionTotals = new Map();
+    const reactors = new Set();
+    let reactions = 0, confirmed = 0, readers = [];
+    for (const event of events) {
+      readers = readersFor(room,event,members,receiptsFor(event));
+      if (readers.length) confirmed++;
+      for (const [emoji,senders] of reactionsFor(room,event.getId())) {
+        for (const [sender,reaction] of senders) {
+          if (reaction.status || sender === self) continue;
+          reactions++;
+          reactors.add(sender);
+          reactionTotals.set(emoji,(reactionTotals.get(emoji) || 0)+1);
+        }
+      }
+    }
+    const totals = node("div","stat-totals","");
+    function metric(value,label) {
+      const card = node("div","","");
+      card.append(node("strong","",String(value)),node("small","",label));
+      totals.append(card);
+    }
+    if (single) {
+      const recipients = members.filter(member => member.userId !== self).length;
+      metric(readers.length+" / "+recipients,"Lesebestätigungen");
+      metric(recipients ? Math.round(readers.length*100/recipients)+" %" : "–","Bestätigt");
+    } else {
+      metric(events.length,"Eigene Nachrichten");
+      metric(confirmed,"Mit Lesebestätigung");
+    }
+    metric(reactions,"Erhaltene Reaktionen");
+    metric(reactors.size,"Reagierende Personen");
+    const breakdown = node("div","stat-reactions","");
+    for (const [emoji,count] of [...reactionTotals].sort((a,b) => b[1]-a[1])) {
+      breakdown.append(node("span","",emoji+" × "+count));
+    }
+    const hint = node("p","stat-hint",single ?
+      "Basis sind sichtbare Lesebestätigungen aktuell beigetretener Personen. Mehrfache Aufrufe sind nicht messbar." :
+      "Nur geladene eigene Nachrichten in dieser Ansicht. Private Lesebestätigungen und eigene Reaktionen zählen nicht.");
+    body.replaceChildren(totals,breakdown,hint);
+    if (single && readers.length) {
+      const list = node("ul","reader-list","");
+      for (const member of readers) list.append(node("li","",member.name || member.userId));
+      body.append(node("strong","","Gelesen von"),list);
+    }
   }
   function canReact(room, userId) {
     return room.getMyMembership() === "join" && room.currentState.maySendEvent("m.reaction",userId);
@@ -145,7 +216,12 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     open("reaction",room,id);
     const picker = details;
     const choices = node("div","emoji-picker","");
-    for (const emoji of emojis) choices.append(button("",emoji,emoji,() => toggle(room,id,emoji,picker)));
+    const reactions = reactionsFor(room,id);
+    for (const emoji of emojis) {
+      const item = button("",emoji,emoji,() => toggle(room,id,emoji,picker));
+      item.setAttribute("aria-pressed",String(Boolean(reactions.get(emoji)?.has(getClient().getUserId()))));
+      choices.append(item);
+    }
     const custom = node("form","custom-reaction","");
     const input = node("input","","");
     input.autocomplete = "off";
@@ -205,6 +281,9 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       catch { note.textContent = "Kopieren ist hier gerade nicht verfügbar."; }
       note.hidden = false;
     });
+    if (!event.status && event.getSender() === getClient().getUserId()) {
+      option("▥","Nachrichtenstatistik",() => { open("stats",room,id); statistics(event); });
+    }
     if (!event.status) option("✓","Gelesen von",showReaders);
     body.append(list);
     if (anchor && matchMedia("(pointer:fine)").matches) {

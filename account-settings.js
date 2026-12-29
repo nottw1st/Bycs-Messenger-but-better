@@ -1,3 +1,5 @@
+import { avatar, avatarTypes, maxAvatarBytes } from "./avatars.js";
+
 const officialApi = "https://api.messenger.bycs.de/api/messenger/";
 const weekdays = {mon:"Montag",tue:"Dienstag",wed:"Mittwoch",thu:"Donnerstag",fri:"Freitag"};
 
@@ -39,6 +41,11 @@ function save(parent,title,work) {
 async function account(client,box) {
   const id = client.getUserId();
   const [profile,caps] = await Promise.all([client.getProfileInfo(id),client.getCapabilities()]);
+  if (!box.isConnected) return;
+  const initials = (profile.displayname || id.slice(1)).slice(0,2).toUpperCase();
+  const preview = el("span",initials);
+  preview.className = "avatar profile-preview";
+  box.append(avatar(preview,client,profile.avatar_url));
   box.append(el("small",id));
   const name = input(profile.displayname || "");
   name.disabled = caps["m.set_displayname"]?.enabled === false;
@@ -46,13 +53,52 @@ async function account(client,box) {
   if (!name.disabled) save(box,"Namen speichern",() => client.setDisplayName(name.value.trim()));
   if (caps["m.set_avatar_url"]?.enabled !== false) {
     const photo = input("","file");
-    photo.accept = "image/png,image/jpeg,image/webp";
+    photo.accept = avatarTypes.join(",");
     row(box,"Neues Profilbild",photo);
+    const hint = el("small","PNG, JPEG, WebP oder GIF bis 10 MiB. Animationen hängen vom empfangenden Client ab.");
+    const warning = el("small");
+    warning.setAttribute("role","status");
+    box.append(hint,warning);
+    function fileError(file) {
+      if (!file || !avatarTypes.includes(file.type)) return "Bitte wähle ein PNG-, JPEG-, GIF- oder WebP-Bild.";
+      if (file.size > maxAvatarBytes) return "Das Profilbild darf höchstens 10 MiB groß sein.";
+      return "";
+    }
+    photo.onchange = () => {
+      const file = photo.files[0];
+      avatar(preview,client,null);
+      warning.textContent = file ? fileError(file) : "";
+      if (!file || warning.textContent) {
+        preview.textContent = initials;
+        avatar(preview,client,profile.avatar_url);
+        return;
+      }
+      const image = new Image();
+      const url = URL.createObjectURL(file);
+      image.alt = "Vorschau des Profilbilds";
+      image.onload = () => URL.revokeObjectURL(url);
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (image.parentElement !== preview) return;
+        preview.textContent = initials;
+        warning.textContent = "Das ausgewählte Bild lässt sich nicht öffnen.";
+      };
+      image.src = url;
+      preview.replaceChildren(image);
+    };
     save(box,"Profilbild übernehmen",async () => {
       const file = photo.files[0];
-      if (!file || !["image/png","image/jpeg","image/webp"].includes(file.type)) throw new RangeError("Bitte wähle ein PNG-, JPEG- oder WebP-Bild.");
-      const upload = await client.uploadContent(file,{type:file.type,includeFilename:false});
-      await client.setAvatarUrl(upload.content_uri);
+      const error = fileError(file);
+      if (error) throw new RangeError(error);
+      photo.disabled = true;
+      try {
+        try { await preview.querySelector("img").decode(); }
+        catch { throw new RangeError("Das ausgewählte Bild lässt sich nicht öffnen."); }
+        if (!box.isConnected) return;
+        const upload = await client.uploadContent(file,{type:file.type,includeFilename:false});
+        await client.setAvatarUrl(upload.content_uri);
+        profile.avatar_url = upload.content_uri;
+      } finally { photo.disabled = false; }
     });
   }
   const download = el("button","Datenschutzauskunft herunterladen");

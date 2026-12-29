@@ -65,6 +65,9 @@
       <button id="back" aria-label="Zur Chatliste">‹</button>
       <span id="icon" class="avatar" hidden></span>
       <div class="chat-heading"><h2 id="name">Chat auswählen</h2><small id="chat-subtitle" hidden></small></div>
+      <button id="chat-stats" type="button" aria-label="Meine Chatstatistik" title="Meine Chatstatistik" aria-haspopup="dialog" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19v-5m7 5V5m7 14V9"/></svg>
+      </button>
       <button id="recover-chat" hidden>Schlüssel wiederherstellen</button>
       <button id="open-threads" type="button" hidden>Threads</button>
     </header>
@@ -75,6 +78,9 @@
       <form id="composer">
         <button id="delivery-options" type="button" disabled aria-label="Versandoptionen" title="Später oder an zwei Chats senden" aria-haspopup="dialog">＋</button>
         <textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea>
+        <button id="spoiler" class="spoiler-control" type="button" disabled aria-label="Glitch-Spoiler" title="Glitch-Spoiler für Auswahl oder Nachricht">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a21 21 0 0 1-3.1 3.9M6 6.7A18 18 0 0 0 2 12s4 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.8 9.8a3.1 3.1 0 0 0 4.4 4.4"/></svg>
+        </button>
         <button id="send" disabled aria-label="Nachricht senden">↑</button>
       </form>
     </div>
@@ -95,7 +101,11 @@
     </div>
     <div id="pair-fields" hidden>
       <label>Zweiter Chat<select id="second-chat"></select></label>
-      <label>Zweite Nachricht<textarea id="second-message" rows="3" maxlength="4000" placeholder="Eigener Text für den zweiten Chat …"></textarea></label>
+      <div class="second-compose">
+        <label for="second-message">Zweite Nachricht</label>
+        <textarea id="second-message" rows="3" maxlength="4000" placeholder="Eigener Text für den zweiten Chat …"></textarea>
+        <button id="second-spoiler" type="button">Glitch-Spoiler</button>
+      </div>
       <small>Jeder Chat erhält nur den ihm zugeordneten Text. Die beiden Sendungen können unabhängig voneinander fehlschlagen.</small>
     </div>
     <button id="delivery-submit">Versand planen</button>

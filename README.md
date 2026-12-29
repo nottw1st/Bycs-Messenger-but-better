@@ -34,6 +34,19 @@ Halte einen Chat kurz gedrückt, bis er sich anhebt. Ziehe ihn an die gewünscht
 
 Die manuelle Reihenfolge gilt für dein Konto in diesem Browser. Neue Chats erscheinen oben. Halte einen Chat und lasse ihn ohne Ziehen los oder öffne das Menü per Rechtsklick. Mit **Nach letzter Aktivität sortieren** stellst du die automatische Reihenfolge wieder her.
 
+## Erwähnungen, Spoiler und Reaktionen
+
+- **Erwähnen** – Tippe `@` und einen Teil des Namens oder der Messenger-ID. Tippe auf die richtige Person oder wähle sie mit den Pfeiltasten und Enter oder Tab aus. Escape schließt die Liste. Im Entwurf steht die vollständige ID. Der Client erzeugt beim Senden einen Matrix-Link und trägt die Person in `m.mentions.user_ids` ein. Entfernst du die ID aus dem Entwurf, entfällt dieser Ping. Bei einer Antwort wird zusätzlich der ursprüngliche Absender erwähnt, sofern er noch Mitglied ist. Die Empfänger entscheiden über ihre Benachrichtigungen.
+- **Eigene Erwähnungen** – Eine blaue Markierung hebt Nachrichten mit deiner ID in den Matrix-Erwähnungen hervor. In der Chatliste zeigt ein @ hervorgehobene ungelesene Nachrichten an.
+- **Glitch-Spoiler** – Markiere Text und tippe auf das durchgestrichene Auge. Ohne Auswahl wird die ganze Nachricht markiert. Du kannst auch `||Text||` schreiben. Tippe auf den verdeckten Text, um ihn zu lesen oder wieder zu verbergen. Der Client nutzt das Matrix-Spoilerformat. Das ist ein visueller Effekt. Andere Apps können Spoiler anders darstellen oder nur den Platzhalter anzeigen.
+- **Reaktionen** – Öffne an der Nachricht **⋯ → ＋**. Du kannst aus 48 Emojis wählen oder ein anderes Unicode-Emoji eingeben.
+
+## Statistik und Profilbilder
+
+Über das Balkensymbol im Chat oder Thread siehst du die Statistik deiner geladenen Nachrichten. Unter **⋯ → Nachrichtenstatistik** findest du die sichtbaren Lesebestätigungen und erhaltenen Reaktionen einer einzelnen eigenen Nachricht. Die Prozentzahl bezieht sich auf die aktuell beigetretenen anderen Mitglieder. Private Lesebestätigungen und wiederholte Aufrufe lassen sich nicht zählen.
+
+Unter **Einstellungen → Konto** kannst du ein GIF auswählen, die Vorschau ansehen und es als Profilbild übernehmen, sofern der Server es erlaubt. Der Client lädt Profilbilder bis 10 MiB über den Matrix-Server. Falls das Bild fehlt oder nicht geladen werden kann, bleiben die Initialen sichtbar. Andere Apps zeigen eventuell nur ein Standbild.
+
 ## Privatsphäre und Versand
 
 Unter **Einstellungen → Mitteilungen → Benachrichtigung beim Tippen** wählst du eine Person und gestaltest die Blase mit Text, Farbe, Position und Dauer. Die Platzhalter `{Name}` und `{Chat}` zeigen Person und Chat an. Wähle **Aus**, um die Hinweise zu deaktivieren.

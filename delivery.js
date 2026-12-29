@@ -1,4 +1,5 @@
 import { createOutbox, sendPair } from "./outbox.mjs";
+import { attachComposer } from "./mention-picker.js";
 
 const $ = id => document.getElementById(id);
 const formatTime = time => new Date(time).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"});
@@ -14,6 +15,9 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
   const second = $("second-chat");
   const text = $("second-message");
   const time = $("send-time");
+  const secondSpoiler = $("second-spoiler");
+  const closeMentions = attachComposer(text,() => second.value ? getClient()?.getRoom(second.value) : null,
+    () => getClient()?.getUserId(),secondSpoiler);
   let first, pair, pending;
   const queue = createOutbox(async message => {
     if (!navigator.onLine || !getClient()?.isInitialSyncComplete()) throw new Error("Versand nicht möglich");
@@ -62,6 +66,7 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
     if (!first && !jobs.length && !status.textContent) status.textContent = "Postausgang leer.";
   }
   function mode(two) {
+    if (!two) closeMentions();
     pair = two;
     $("later").setAttribute("aria-pressed",String(!pair));
     $("pair").setAttribute("aria-pressed",String(pair));
@@ -106,14 +111,16 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
   }
   $("later").onclick = () => mode(false);
   $("pair").onclick = () => mode(true);
-  second.onchange = text.oninput = () => mode(true);
+  second.onchange = () => { closeMentions(); mode(true); };
+  text.oninput = () => mode(true);
   $("delivery-options").onclick = () => open(getMessage());
   $("outbox").onclick = () => open(null);
   function close() {
+    closeMentions();
     dialog.close();
     if (pending && !pending.done) return;
     pending = null;
-    submit.disabled = second.disabled = text.readOnly = $("later").disabled = $("pair").disabled = false;
+    submit.disabled = second.disabled = text.readOnly = secondSpoiler.disabled = $("later").disabled = $("pair").disabled = false;
     first = null;
     text.value = "";
     second.replaceChildren();
@@ -158,7 +165,8 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
     const original = first;
     const token = pending = {key:original.key,done:false};
     refreshComposer();
-    submit.disabled = second.disabled = text.readOnly = $("later").disabled = $("pair").disabled = true;
+    closeMentions();
+    submit.disabled = second.disabled = text.readOnly = secondSpoiler.disabled = $("later").disabled = $("pair").disabled = true;
     status.textContent = "Beide Nachrichten werden gesendet …";
     refresh();
     const [a,b] = await sendPair(original,other,sendMessage);

@@ -1,7 +1,10 @@
 import { installAccountSettings } from "./account-settings.js";
+import { avatar, clearAvatars, roomAvatar } from "./avatars.js";
 import { createTypingAlerts } from "./typing-alerts.mjs";
 import { installDelivery } from "./delivery.js";
 import { installChatOrder } from "./chat-order.mjs";
+import { attachComposer } from "./mention-picker.js";
+import { messageContent, mentionsUser } from "./rich-messages.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
 import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
@@ -109,6 +112,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  clearAvatars();
   typingAlerts.clear();
   delivery.clear();
   stopTyping();
@@ -136,6 +140,7 @@ action($("login"), async () => {
 });
 action($("logout"), async () => {
   if (!delivery.confirmLogout()) return;
+  clearAvatars();
   typingAlerts.clear();
   delivery.clear();
   await client.logout(true);
@@ -162,6 +167,7 @@ function saveDraft() {
   stopTyping();
 }
 function restoreDraft() {
+  closeMentions();
   $("draft").value = threadBrowser ? "" : drafts.get(draftKey()) || "";
 }
 function setRoom(room) {
@@ -273,6 +279,7 @@ function stopTyping() {
   lastTyping = 0;
 }
 const typingAlerts = createTypingAlerts(() => trusted ? client : null,visibleRoom);
+const closeMentions = attachComposer($("draft"),() => canWrite() ? active : null,() => client.getUserId(),$("spoiler"));
 function renderTyping() {
   const indicator = $("typing");
   const names = active?.getJoinedMembers()
@@ -349,7 +356,12 @@ function render(autoReceipt = true) {
       ["m.room.encrypted","m.room.message"].includes(e.getType()));
     info.append(node("strong","",room.name),node("small","",event ? plainDisplayText(messageText(event),room) :
       direct.has(room.roomId) ? "Direktnachricht" : "Gruppenchat"));
-    btn.append(node("span","avatar",initials(room.name)),info);
+    btn.append(avatar(node("span","avatar",initials(room.name)),client,roomAvatar(room)),info);
+    if (count && room.getUnreadNotificationCount("highlight") > 0) {
+      const badge = node("span","highlight-count","@");
+      badge.title = "Hervorgehobene ungelesene Nachricht";
+      btn.append(badge);
+    }
     if (count) btn.append(node("span","count",count));
     btn.setAttribute("aria-current",String(room === active));
     btn.onclick = () => {
@@ -382,9 +394,13 @@ function render(autoReceipt = true) {
   $("chat").toggleAttribute("data-thread-mode", threadBrowser || Boolean(threadId));
   $("back").setAttribute("aria-label",threadBrowser || threadId ? "Zurück zum Chat" : "Zur Chatliste");
   $("open-threads").hidden = !active || threadBrowser || Boolean(threadId);
+  $("chat-stats").hidden = !active || threadBrowser;
   $("icon").hidden = !active;
   $("icon").textContent = active ? initials(active.name) : "";
+  avatar($("icon"),trusted ? client : null,roomAvatar(active));
   $("draft").disabled = !canWrite();
+  $("spoiler").disabled = $("draft").disabled;
+  if ($("draft").disabled) closeMentions();
   refreshComposer();
   const pane = $("thread");
   $("composer").parentElement.hidden = threadBrowser;
@@ -403,7 +419,7 @@ function render(autoReceipt = true) {
   const mainReceipts = members.map(member => active.getEventReadUpTo(member.userId,true));
   const threadReceipts = thread && members.map(member => thread.getEventReadUpTo(member.userId,true));
   const receiptsFor = event => event.getId() === threadId || !threadReceipts ? mainReceipts : threadReceipts;
-  messageActions.updateReaders(active,members,receiptsFor);
+  messageActions.updateReaders(active,members,receiptsFor,timeline);
   if (!active) return;
   if (threadBrowser) {
     renderThreadList(pane);
@@ -420,10 +436,16 @@ function render(autoReceipt = true) {
     if (event === root) bubble.classList.add("thread-root");
     bubble.dataset.eventId = event.getId();
     const row = node("div","row",own ? "Du" : member?.name || id);
+    const picture = member?.getMxcAvatarUrl?.();
+    if (picture) row.prepend(avatar(node("span","avatar sender-avatar",initials(member.name || id)),client,picture));
     if (member?.powerLevel >= 100) row.append(node("span","role","Chat-Admin"));
     if (!own) decorateVip(row,id);
+    if (!own && !event.isRedacted() && mentionsUser(event,client.getUserId())) {
+      bubble.classList.add("mentioned-me");
+      row.append(node("span","mention-flag","@ Du"));
+    }
     const text = node("p","body","");
-    appendMessageText(text,messageText(event),active);
+    appendMessageText(text,event,active,client.getUserId());
     const meta = node("div","meta",new Date(event.getTs()).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
     bubble.append(row);
     if (event.replyEventId && !event.getWireContent()["m.relates_to"]?.is_falling_back) {
@@ -499,22 +521,20 @@ async function sendMessage({roomId,root,reply,text}) {
   const room = session.getRoom(roomId);
   if (!writableRoom(room) || !text.trim() || reply?.isRedacted()) throw new Error("Chat oder Antwort nicht verfügbar");
   try {
-    if (reply) {
-      const sender = reply.getSender();
-      const quoted = messageText(reply).slice(0,400).split(/\r?\n/).join("\n> ");
-      await session.sendEvent(room.roomId,root,"m.room.message",{
-        msgtype:"m.text", body:`> <${sender}> ${quoted}\n\n${text.trim()}`,
-        "m.relates_to":{"m.in_reply_to":{event_id:reply.getId()}},
-        "m.mentions":{user_ids:sender === session.getUserId() ? [] : [sender]}
-      });
-    } else await session.sendTextMessage(room.roomId,root,text.trim());
+    const content = messageContent(text,room,session.getUserId(),reply && {
+      id:reply.getId(),sender:reply.getSender(),quote:messageText(reply)
+    });
+    await session.sendEvent(room.roomId,root,"m.room.message",content);
   } catch (error) {
     if (error?.event?.status === EventStatus.NOT_SENT) session.cancelPendingEvent(error.event);
     throw error;
   }
 }
 function clearDraft({key,text,reply}) {
-  if (!threadBrowser && key === draftKey() && $("draft").value === text) $("draft").value = "";
+  if (!threadBrowser && key === draftKey() && $("draft").value === text) {
+    closeMentions();
+    $("draft").value = "";
+  }
   if (drafts.get(key) === text) drafts.delete(key);
   if (replies.get(key) === reply) replies.delete(key);
   renderReply();
