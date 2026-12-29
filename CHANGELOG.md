@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.6 · Eigene Chats erstellen · 29. Dezember 2026
+
+### Mit wem möchtest du schreiben?
+
+- **Personen suchen** – Tippe neben „Chats“ auf „Neuer Chat“. Suche nach einem Namen oder einer Messenger-ID. Ab zwei Zeichen fragt der Client auch das ByCS-Verzeichnis ab.
+- **Direktchat starten** – Wähle eine Person aus. Erkennt der Client einen gemeinsamen Direktchat, kannst du ihn gleich öffnen. Sonst lädt „Chat starten“ die Person ein.
+- **Gruppe erstellen** – Wähle mehrere Personen, gib der Gruppe einen Namen und bestätige mit „Gruppe erstellen“. Neue Chats sind privat und verschlüsselt. Deine Schule muss die Erstellung erlauben.
+
 ## 1.1.5 · Hinweise für Schaltflächen · 29. Dezember 2026
 
 ### Was macht dieser Button?

@@ -50,7 +50,15 @@
       <label class="remember-login"><input type="checkbox" id="remember-login" checked> Auf diesem persönlichen Gerät angemeldet bleiben</label>
       <button id="login">Bei ByCS anmelden</button>
     </section>
-    <h1>Chats</h1>
+    <div class="chats-heading">
+      <h1>Chats</h1>
+      <button id="new-chat" type="button" aria-haspopup="dialog" data-hint="Starte einen Direktchat oder lade mehrere Personen in eine neue Gruppe ein." hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6"/>
+          <path d="m9 15 1-4 9-9 3 3-9 9-4 1ZM17 4l3 3"/>
+        </svg><span>Neuer Chat</span>
+      </button>
+    </div>
     <input id="search" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen">
     <div class="chat-filters" role="group" aria-label="Chatfilter" data-filter="all">
       <i class="filter-thumb" aria-hidden="true"></i><canvas aria-hidden="true"></canvas>
@@ -95,6 +103,22 @@
     </div>
   </section>
 </main>
+<dialog id="new-chat-dialog" aria-labelledby="new-chat-title">
+  <header>
+    <h2 id="new-chat-title">Neuer Chat</h2>
+    <button id="new-chat-close" type="button" aria-label="Schließen" data-hint="Schließe die Personenauswahl.">×</button>
+  </header>
+  <p class="new-chat-description">Wähle eine Person für einen Direktchat oder mehrere für eine private Gruppe.</p>
+  <input id="people-search" type="search" aria-label="Person suchen" placeholder="Name oder Messenger-ID" autocomplete="off" spellcheck="false" autofocus>
+  <div id="chat-selection" role="group" aria-label="Ausgewählte Personen" hidden></div>
+  <label id="group-label" hidden>Gruppenname
+    <input id="group-name" type="text" placeholder="z. B. Lerngruppe" maxlength="80" autocomplete="off">
+  </label>
+  <small id="people-info" role="status"></small>
+  <div id="chat-candidates" role="group" aria-label="Personen"></div>
+  <small id="new-chat-status" role="status"></small>
+  <button id="new-chat-start" type="button" disabled>Chat starten</button>
+</dialog>
 <dialog id="updates" aria-labelledby="updates-title">
   <header>
     <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">

@@ -6,6 +6,7 @@ import { installPasswordChat } from "./password-chat.js";
 import { showUpdates } from "./whats-new.js";
 import "./button-hints.js";
 import { installChatOrder } from "./chat-order.mjs";
+import { installNewChat } from "./new-chat.js";
 import { attachComposer } from "./mention-picker.js";
 import { messageContent, mentionsUser } from "./rich-messages.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
@@ -338,7 +339,28 @@ const chatHistory = createChatHistory($("thread"),() => {
   return timeline ? {client,timeline} : null;
 },queueRender,node);
 const prepareChatList = installChatOrder($("rooms"),queueRender);
+function openRoom(room) {
+  if (active !== room) setRoom(room);
+  document.body.classList.add("open");
+  if (threadId || threadBrowser) showMainChat();
+  else {
+    render();
+    $("thread").scrollTop = $("thread").scrollHeight;
+  }
+  markRead();
+}
+const newChat = installNewChat({
+  getClient:() => trusted ? client : null,visibleRoom,node,initials,
+  openRoom(room) {
+    $("search").value = "";
+    const filter = window.getHiddenChats(client.getUserId()).has(room.roomId) ? "hidden" : "all";
+    const rail = document.querySelector(".chat-filters");
+    if (rail.dataset.filter !== filter) rail.querySelector('[value="'+filter+'"]').click();
+    openRoom(room);
+  }
+});
 function render(autoReceipt = true) {
+  newChat.refresh();
   if (!trusted) delivery.clear();
   typingAlerts.validate();
   const rooms = trusted ? client.getRooms().filter(visibleRoom) : [];
@@ -346,6 +368,7 @@ function render(autoReceipt = true) {
   const filter = document.querySelector(".chat-filters").dataset.filter;
   const query = $("search").value.trim().toLocaleLowerCase();
   const direct = new Set(Object.values(client?.getAccountData("m.direct")?.getContent() || {}).flat());
+  for (const id of newChat.created.keys()) direct.add(id);
   const hiddenChats = trusted ? window.getHiddenChats(client.getUserId()) : new Set();
   rooms.sort((a,b) => b.getLastActiveTimestamp() - a.getLastActiveTimestamp());
   const rebuild = prepareChatList(rooms,trusted ? client.getUserId() : null);
@@ -374,16 +397,7 @@ function render(autoReceipt = true) {
     }
     if (count) btn.append(node("span","count",count));
     btn.setAttribute("aria-current",String(room === active));
-    btn.onclick = () => {
-      if (active !== room) setRoom(room);
-      document.body.classList.add("open");
-      if (threadId || threadBrowser) showMainChat();
-      else {
-        render();
-        $("thread").scrollTop = $("thread").scrollHeight;
-      }
-      markRead();
-    };
+    btn.onclick = () => openRoom(room);
     window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,room.name,render);
   }
   if (trusted && !$("rooms").childElementCount) $("rooms").append(node("small","","Keine passenden Chats"));
@@ -485,7 +499,7 @@ function render(autoReceipt = true) {
 async function markRead() {
   if (document.documentElement.dataset.receipt === "off") return;
   const pane = $("thread");
-  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("password-chat").open || $("updates").open || document.hidden || !pane.clientHeight ||
+  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("new-chat-dialog").open || $("password-chat").open || $("updates").open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
   const room = active;
   const userId = client.getUserId();

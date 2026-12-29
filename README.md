@@ -32,6 +32,15 @@ Zur Gerätebestätigung mit einem bereits verifizierten Gerät die Zeichenfolge 
 
 Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske wurden geprüft. Der Test der Rückkehr aus dem Login, des Gerätevergleichs und einer verschlüsselten Nachricht zwischen zwei Geräten steht aus.
 
+## Eigene Chats erstellen
+
+Wähle nach der Geräteverifizierung **Chats → Neuer Chat**. Die Vorschläge stammen aus deinen sichtbaren Chats. Ab zwei Zeichen geht deine Suche auch an das ByCS-Verzeichnis. Prüfe bei gleichen Namen die Messenger-ID. Durch Antippen kannst du Personen hinzufügen und wieder entfernen.
+
+- **Eine Person** – Wenn bereits ein passender verschlüsselter Direktchat bekannt ist, öffnet **Chat öffnen** diesen Raum. Sonst verschickt **Chat starten** eine Einladung.
+- **Mehrere Personen** – Gib der privaten Gruppe einen Namen und bestätige mit **Gruppe erstellen**.
+
+Der Client fordert private Matrix-Räume mit aktivierter Ende-zu-Ende-Verschlüsselung an. Die Schule legt fest, wer Chats erstellen und andere einladen darf. Siehe [ByCS-Anleitung für Lernende](https://www.bycs.de/hilfe-und-tutorials/messenger/chats-erstellen-fuer-lernende-desktop-app/index.html). Einladungen können im offiziellen ByCS-Messenger angenommen werden.
+
 ## Hinweise zu Schaltflächen
 
 Bleibe mit dem Mauszeiger oder dem Apple Pencil etwa 0,75 Sekunden über einem Chatfilter oder einem Symbol in der Chatleiste. Bewege den Zeiger weg oder drücke **Escape**, um die Erklärung auszublenden. Beim Apple Pencil müssen iPad, Stift und Browser das Schweben über dem Display unterstützen.
