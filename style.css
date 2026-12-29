@@ -554,3 +554,43 @@ html[data-glass] .emoji-picker button[aria-pressed=true] { background:var(--pick
   #composer { margin-inline:7px; padding:5px; gap:3px }
   #composer #draft { font-size:16px; padding-inline:5px }
 }
+
+/* Password chat has its own draft and never submits the regular chat form. */
+#password-open { flex:none; width:42px; min-height:42px; padding:0; color:var(--control-ink) }
+#password-open svg { display:block; margin:auto; width:21px; height:21px }
+#password-chat {
+  width:min(480px,95vw); max-width:none; max-height:92dvh; padding:20px; overflow-wrap:anywhere;
+  background:var(--settings-bg,#f7fafc); color:var(--control-ink); overscroll-behavior:contain
+}
+#password-chat[open] { display:flex; flex-direction:column; gap:12px }
+#password-chat header,.password-tools,#password-write > div { display:flex; align-items:center; gap:8px }
+#password-chat header { justify-content:space-between }
+#password-chat header div { min-width:0 }
+#password-room { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px }
+#password-close { flex:none; width:44px; font-size:24px; padding:0 }
+#password-gate p { margin:2px 0 16px; font-size:15px }
+#password-gate label { font-size:14px; font-weight:600 }
+#password-chat :is(input,textarea) {
+  background:var(--paper,#fff); border:1px solid var(--control-line); border-radius:14px; padding:11px 12px;
+  width:100%; min-width:0; color:inherit; font-size:16px
+}
+#password-phrase { margin-top:5px }
+.password-tools { justify-content:space-between; margin:6px 0 12px }
+.password-tools button,#password-older,#password-start { padding:6px 10px; min-height:38px; font-size:14px }
+#password-older { align-self:center; flex:none }
+html[data-glass] #password-chat .password-primary { background:#235791; color:white; box-shadow:none }
+#password-unlock,#password-start { width:100%; margin-top:14px }
+#password-status { margin:0; font-size:14px; font-weight:550 }
+#password-status:empty { display:none }
+#password-history {
+  min-height:min(105px,18dvh); height:min(365px,42dvh); padding:14px; overflow:auto;
+  border-radius:17px; background:var(--paper,#e9eff7); overscroll-behavior:contain; overflow-anchor:none
+}
+#password-history > p { text-align:center; font-size:14px; margin:12px 0 }
+#password-history .bubble:last-child { margin-bottom:0 }
+#password-write > div { margin-top:8px }
+#password-send { flex:none; width:46px; height:46px; padding:0; font-size:26px }
+@media(max-width:420px) {
+  #password-chat { padding:15px }
+  #password-open,#composer .spoiler-control,#delivery-options { width:37px }
+}

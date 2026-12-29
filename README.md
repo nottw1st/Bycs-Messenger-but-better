@@ -6,6 +6,8 @@ Inoffizieller deutschsprachiger Webclient für das iPad (und ggf. Windows). Die 
 
 Der Client ist direkt im Browser über [GitHub Pages](https://nottw1st.github.io/Bycs-Messenger-but-better/) erreichbar.
 
+[Release Notes](CHANGELOG.md) findest du auch im Client unter **Einstellungen → Hilfe**.
+
 ## Lokal starten
 
 Mit Node.js 24 im Projektordner:
@@ -46,6 +48,19 @@ Die manuelle Reihenfolge gilt für dein Konto in diesem Browser. Neue Chats ersc
 Über das Balkensymbol im Chat oder Thread siehst du die Statistik deiner geladenen Nachrichten. Unter **⋯ → Nachrichtenstatistik** findest du die sichtbaren Lesebestätigungen und erhaltenen Reaktionen einer einzelnen eigenen Nachricht. Die Prozentzahl bezieht sich auf die aktuell beigetretenen anderen Mitglieder. Private Lesebestätigungen und wiederholte Aufrufe lassen sich nicht zählen.
 
 Unter **Einstellungen → Konto** kannst du ein GIF auswählen, die Vorschau ansehen und es als Profilbild übernehmen, sofern der Server es erlaubt. Der Client lädt Profilbilder bis 10 MiB über den Matrix-Server. Falls das Bild fehlt oder nicht geladen werden kann, bleiben die Initialen sichtbar. Andere Apps zeigen eventuell nur ein Standbild.
+
+## Passwortchat
+
+1. Öffnet mit diesem Client denselben verschlüsselten Chat. Tippt im Hauptverlauf auf das **Schloss** neben dem Plus.
+2. Vereinbart außerhalb von ByCS ein eigenes, zufälliges Passwort mit mindestens 16 Zeichen. Mit **Passwort erzeugen** könnt ihr eines erstellen. Gebt es nur an die gewünschten Personen weiter. Verwendet dafür nie das Schulpasswort oder den ByCS-Wiederherstellungsschlüssel.
+3. Gebt beide das gleiche Passwort ein und tippt auf **Öffnen**. Schreibt ausschließlich im Feld **Geschützten Text schreiben**. Der Pfeil oder Strg/⌘ + Enter sendet den Text. Der gewöhnliche Chat behält seinen eigenen Entwurf und seine üblichen Versandregeln.
+4. Das **×** sperrt den Passwortchat und verwirft dessen Entwurf und Schlüssel. Der Client speichert das Passwort nicht dauerhaft. Zum erneuten Öffnen braucht ihr dasselbe Passwort. Es gibt keine Passwortwiederherstellung.
+
+Der Passwortchat zeigt passende Texte aus dem geladenen Raumverlauf. Mit **Ältere Nachrichten laden** könnt ihr weiter zurückgehen. Falls keine der vorhandenen geschützten Nachrichten zum Passwort passt, prüft zuerst die Eingabe. **Mit diesem Passwort neu beginnen** startet bewusst einen getrennten Austausch. Das ändert die Passwörter alter Nachrichten nicht. Ohne vorhandene Nachrichten kann der Client Tippfehler nicht erkennen.
+
+**Was andere mitbekommen können** – Alle Raumteilnehmer erhalten verschlüsselte Daten. Absender, Zeit und Aktivität können erkennbar sein. Andere Apps können einen Hinweis, einen Zähler oder eine Benachrichtigung anzeigen. Verwendet einen eigenen Raum nur mit den Beteiligten, wenn schon die Existenz der Unterhaltung privat bleiben soll. Wer die Daten und das Passwort besitzt, kann die Texte auch mit anderer kompatibler Software lesen oder weitergeben.
+
+Der Client verwendet für reine Textnachrichten den [eigenen Matrix-Ereignistyp](https://spec.matrix.org/latest/client-server-api/#types-of-room-events) `io.github.nottw1st.bycs.password_message`. Vor der regulären Matrix-Verschlüsselung schützt [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey) den Text mit AES-256-GCM. Pro Öffnung und schreibendem Gerät wird ein Schlüssel mit PBKDF2-SHA-256 (600.000 Durchläufe, 16 zufällige Bytes Salt) abgeleitet. Pro Nachricht verwendet der Client einen neuen zufälligen 12-Byte-IV. Raum, Absender, Version und Ereignistyp sind an die Nachricht gebunden. Passwort und Klartext gelangen weder in den Matrix-Nachrichtentext noch in Zitate oder die Vorschau. Das Feld sendet keine Tippanzeige und keine @-Pings. Ein Fehler löst keinen Ersatzversand über den normalen Chat aus.
 
 ## Privatsphäre und Versand
 

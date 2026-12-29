@@ -2,6 +2,7 @@ import { installAccountSettings } from "./account-settings.js";
 import { avatar, clearAvatars, roomAvatar } from "./avatars.js";
 import { createTypingAlerts } from "./typing-alerts.mjs";
 import { installDelivery } from "./delivery.js";
+import { installPasswordChat } from "./password-chat.js";
 import { installChatOrder } from "./chat-order.mjs";
 import { attachComposer } from "./mention-picker.js";
 import { messageContent, mentionsUser } from "./rich-messages.mjs";
@@ -112,6 +113,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  passwordChat.close();
   clearAvatars();
   typingAlerts.clear();
   delivery.clear();
@@ -140,6 +142,7 @@ action($("login"), async () => {
 });
 action($("logout"), async () => {
   if (!delivery.confirmLogout()) return;
+  passwordChat.close();
   clearAvatars();
   typingAlerts.clear();
   delivery.clear();
@@ -279,6 +282,11 @@ function stopTyping() {
   lastTyping = 0;
 }
 const typingAlerts = createTypingAlerts(() => trusted ? client : null,visibleRoom);
+const passwordChat = installPasswordChat({
+  getClient:() => trusted ? client : null,
+  getRoom:() => trusted && !threadBrowser && !threadId && visibleRoom(active) ? active : null,
+  writableRoom
+});
 const closeMentions = attachComposer($("draft"),() => canWrite() ? active : null,() => client.getUserId(),$("spoiler"));
 function renderTyping() {
   const indicator = $("typing");
@@ -400,6 +408,7 @@ function render(autoReceipt = true) {
   avatar($("icon"),trusted ? client : null,roomAvatar(active));
   $("draft").disabled = !canWrite();
   $("spoiler").disabled = $("draft").disabled;
+  passwordChat.refresh();
   if ($("draft").disabled) closeMentions();
   refreshComposer();
   const pane = $("thread");
@@ -474,7 +483,7 @@ function render(autoReceipt = true) {
 async function markRead() {
   if (document.documentElement.dataset.receipt === "off") return;
   const pane = $("thread");
-  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || document.hidden || !pane.clientHeight ||
+  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("password-chat").open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
   const room = active;
   const userId = client.getUserId();
