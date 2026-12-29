@@ -32,6 +32,10 @@ Zur Gerätebestätigung mit einem bereits verifizierten Gerät die Zeichenfolge 
 
 Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske wurden geprüft. Der Test der Rückkehr aus dem Login, des Gerätevergleichs und einer verschlüsselten Nachricht zwischen zwei Geräten steht aus.
 
+## Hinweise zu Schaltflächen
+
+Bleibe mit dem Mauszeiger oder dem Apple Pencil etwa 0,75 Sekunden über einem Chatfilter oder einem Symbol in der Chatleiste. Bewege den Zeiger weg oder drücke **Escape**, um die Erklärung auszublenden. Beim Apple Pencil müssen iPad, Stift und Browser das Schweben über dem Display unterstützen.
+
 ## Chats sortieren
 
 Halte einen Chat kurz gedrückt, bis er sich anhebt. Ziehe ihn an die gewünschte Stelle und lasse los. Am oberen und unteren Rand scrollt die Liste mit. Mit der Tastatur verschiebst du einen fokussierten Chat mit **Alt + ↑/↓**. Angeheftete Chats bleiben in ihrem eigenen Bereich.

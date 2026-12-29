@@ -36,7 +36,7 @@
   dialog.innerHTML = `
     <header>
       <h2 id="settings-title">Einstellungen</h2>
-      <button type="button" aria-label="Schließen" autofocus>
+      <button type="button" aria-label="Schließen" data-hint="Schließe die Einstellungen und kehre zum Messenger zurück." autofocus>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M6 6l12 12M18 6 6 18"/>
         </svg>
@@ -239,7 +239,7 @@
     const pinned = loadChatIds(key).includes(id);
     entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,orderKey:"bycs.order."+scope,refresh});
     button.setAttribute("aria-haspopup","menu");
-    button.title = "Halten und ziehen zum Verschieben · Loslassen für Chataktionen";
+    button.dataset.hint = "Halte den Chat gedrückt und ziehe ihn zum Verschieben. Lass ohne Ziehen los, um das Menü zu öffnen.";
     button.setAttribute("aria-keyshortcuts","Alt+ArrowUp Alt+ArrowDown");
     if (pinned) {
       const mark = document.createElement("small");

@@ -4,6 +4,7 @@ import { createTypingAlerts } from "./typing-alerts.mjs";
 import { installDelivery } from "./delivery.js";
 import { installPasswordChat } from "./password-chat.js";
 import { showUpdates } from "./whats-new.js";
+import "./button-hints.js";
 import { installChatOrder } from "./chat-order.mjs";
 import { attachComposer } from "./mention-picker.js";
 import { messageContent, mentionsUser } from "./rich-messages.mjs";

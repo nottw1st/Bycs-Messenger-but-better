@@ -77,10 +77,11 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     if (show) { event.preventDefault(); show(); }
   });
 
-  function button(className, text, label, onClick) {
+  function button(className, text, label, onClick, hint) {
     const control = node("button",className,text);
     control.type = "button";
-    control.title = label;
+    if (hint) control.dataset.hint = hint;
+    else control.title = label;
     control.setAttribute("aria-label",label);
     control.onclick = onClick;
     return control;
@@ -379,7 +380,8 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
   function append(room, event, members, receipts, bubble, meta) {
     const show = anchor => showMenu(room,event,members,receipts,anchor);
     menus.set(bubble,show);
-    meta.append(button("message-more","⋯","Nachrichtenoptionen",show));
+    meta.append(button("message-more","⋯","Nachrichtenoptionen",show,
+      "Öffne das Nachrichtenmenü, um Reaktionen anzusehen oder den Text zu kopieren."));
     if (event.status) {
       meta.append(node("span","ticks",event.status === EventStatus.NOT_SENT ? "!" : "…"));
       return;
@@ -392,7 +394,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       allRead ? "Von allen gelesen. Leseliste anzeigen" : "Leseliste anzeigen",() => {
         open("read",room,id);
         updateReaders(room,members,() => receipts);
-      }));
+      },"Sieh nach, wer diese Nachricht als gelesen bestätigt hat."));
     if (event.isDecryptionFailure()) return;
     const userId = getClient().getUserId();
     const chips = node("div","message-reactions","");

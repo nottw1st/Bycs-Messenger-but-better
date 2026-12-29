@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.5 · Hinweise für Schaltflächen · 29. Dezember 2026
+
+### Was macht dieser Button?
+
+- **Maus und Apple Pencil** – Bleib mit dem Mauszeiger oder einem Apple Pencil mit Hover-Unterstützung kurz über einem Button. Nach 0,75 Sekunden erscheint eine Erklärung.
+- **Hilfe direkt im Chat** – Die Hinweise erklären unter anderem die Chatfilter, das Plus, das Schloss und das durchgestrichene Auge. Du kannst sie lesen, ohne die Funktion auszulösen.
+- **Hinweis ausblenden** – Bewege den Zeiger weg oder drücke Escape. Beim Tippen, Ziehen und Scrollen bleibt die Sicht frei.
+
 ## 1.1.4 · Reaktionen im Detail · 29. Dezember 2026
 
 ### Wer hat wie reagiert?
