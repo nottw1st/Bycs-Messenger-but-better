@@ -55,6 +55,8 @@ let releaseDeviceLock;
 const drafts = new Map();
 const replies = new Map();
 const threadDirectory = new Map();
+// The HTTP acknowledgement can precede the membership change in /sync.
+const leftBeforeSync = new WeakSet();
 const callback = new URL(location.pathname, location.origin);
 const params = new URLSearchParams(location.search);
 if (location.search) history.replaceState(null, "", callback.pathname);
@@ -154,7 +156,7 @@ action($("logout"), async () => {
   try { await client.clearStores(); } finally { location.replace(callback.href); }
 });
 function visibleRoom(room) {
-  return room && room.getMyMembership() === "join" && !room.isSpaceRoom() &&
+  return room && !leftBeforeSync.has(room) && room.getMyMembership() === "join" && !room.isSpaceRoom() &&
     !room.currentState.getStateEvents("m.room.hashed_pin","")?.getContent().pin;
 }
 function writableRoom(room) {
@@ -398,17 +400,17 @@ function render(autoReceipt = true) {
     if (count) btn.append(node("span","count",count));
     btn.setAttribute("aria-current",String(room === active));
     btn.onclick = () => openRoom(room);
-    window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,room.name,render);
+    window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,render,requestLeave);
   }
   if (trusted && !$("rooms").childElementCount) $("rooms").append(node("small","","Keine passenden Chats"));
   document.title = (total ? "(" + total + ") " : "") + "BycS Messenger";
   if (total && document.documentElement.dataset.badge !== "off") navigator.setAppBadge?.(total).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
-  if (active && hiddenChats.has(active.roomId) !== (filter === "hidden")) {
+  if (active && (!rooms.includes(active) || hiddenChats.has(active.roomId) !== (filter === "hidden"))) {
     setRoom(null);
     document.body.classList.remove("open");
   }
-  if (active && !rooms.includes(active)) setRoom(null);
+  if (leaveDialog.open && (!trusted || !leavePending && !rooms.includes(leaveRoom))) leaveDialog.close();
   if (typingRoom && (typingRoom !== active || !canWrite())) stopTyping();
   const thread = active?.getThread(threadId);
   const roomTitle = active?.name || "Chat auswählen";
@@ -499,7 +501,7 @@ function render(autoReceipt = true) {
 async function markRead() {
   if (document.documentElement.dataset.receipt === "off") return;
   const pane = $("thread");
-  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("new-chat-dialog").open || $("password-chat").open || $("updates").open || document.hidden || !pane.clientHeight ||
+  if (!active || !trusted || threadBrowser || receiptInFlight || $("settings")?.open || $("new-chat-dialog").open || leaveDialog.open || $("password-chat").open || $("updates").open || document.hidden || !pane.clientHeight ||
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
   const room = active;
   const userId = client.getUserId();
@@ -569,6 +571,54 @@ const delivery = installDelivery({
   getClient:() => trusted ? client : null, writableRoom, sendMessage, clearDraft, refreshComposer,
   getMessage:() => canWrite() && !sending ? currentMessage() : null
 });
+const leaveDialog = $("leave-chat-dialog");
+let leaveRoom, leavePending = false;
+function requestLeave(id) {
+  const room = trusted && client.getRoom(id);
+  if (!visibleRoom(room) || leavePending || leaveDialog.open) return;
+  leaveRoom = room;
+  $("leave-name").textContent = room.name;
+  $("leave-id").hidden = !client.getRooms().some(other => other !== room && visibleRoom(other) && other.name === room.name);
+  $("leave-id").textContent = room.roomId;
+  $("leave-scheduled").hidden = !delivery.hasScheduled(id);
+  $("leave-status").textContent = "";
+  leaveDialog.showModal();
+}
+$("leave-cancel").onclick = () => leaveDialog.close();
+leaveDialog.oncancel = event => { if (leavePending) event.preventDefault(); };
+leaveDialog.onclose = () => {
+  if (leaveDialog.open) return;
+  leaveRoom = null;
+  $("leave-name").textContent = $("leave-id").textContent = $("leave-status").textContent = "";
+};
+$("leave-confirm").onclick = async () => {
+  if (!leaveDialog.open || leavePending) return;
+  const room = leaveRoom;
+  if (!trusted || !visibleRoom(room) || client.getRoom(room.roomId) !== room) return leaveDialog.close();
+  const session = client;
+  leavePending = $("leave-cancel").disabled = $("leave-confirm").disabled = true;
+  $("leave-status").textContent = "Chat wird verlassen …";
+  const finish = delivery.pauseRoom(room.roomId);
+  let left = false;
+  try {
+    await session.leave(room.roomId);
+    left = true;
+  } catch (error) {
+    left = room.getMyMembership() !== "join";
+    if (!left && leaveDialog.open) {
+      $("leave-status").textContent = error.errcode === "M_FORBIDDEN" || error.httpStatus === 403 ?
+        "ByCS hat den Austritt abgelehnt. Du bist weiterhin Mitglied." :
+        "Der Austritt wurde nicht bestätigt. Prüfe deine Verbindung und versuche es erneut.";
+    }
+  } finally {
+    finish(left);
+    leavePending = $("leave-cancel").disabled = $("leave-confirm").disabled = false;
+  }
+  if (!left || client !== session) return;
+  if (room.getMyMembership() === "join") leftBeforeSync.add(room);
+  leaveDialog.close();
+  render(false);
+};
 $("composer").onsubmit = async e => {
   e.preventDefault();
   if (!canWrite() || sending || delivery.sending(draftKey()) || !$("draft").value.trim()) return;
@@ -769,8 +819,12 @@ async function start() {
   }
   client.on("crypto.devicesUpdated",users => { if (users.includes(auth.userId)) trustChanged(); });
   client.on("userTrustStatusChanged",id => { if (id === auth.userId) trustChanged(); });
+  client.on(RoomEvent.MyMembership,room => {
+    leftBeforeSync.delete(room);
+    queueRender();
+  });
   for (const event of [RoomEvent.Timeline,RoomEvent.TimelineReset,RoomEvent.Receipt,RoomEvent.Redaction,
-    RoomEvent.RedactionCancelled,RoomEvent.LocalEchoUpdated,RoomEvent.Name,RoomEvent.MyMembership,
+    RoomEvent.RedactionCancelled,RoomEvent.LocalEchoUpdated,RoomEvent.Name,
     RoomStateEvent.Events,ClientEvent.AccountData,MatrixEventEvent.Decrypted]) {
     client.on(event,queueRender);
   }

@@ -262,9 +262,21 @@ html[data-glass=on] #send {color:var(--control-ink)}
   html[data-glass=on] :is(button,.account-actions a):not(.chat-filters button) {background:var(--settings-bg,#fafafa);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 .chat-item .room { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; touch-action:pan-y pinch-zoom }
-.chat-menu { position:fixed; z-index:20; padding:4px; background:var(--settings-bg,#fafafa); color:var(--control-ink); border:1px solid #83889465; border-radius:16px; box-shadow:0 6px 24px #15192030 }
+.chat-menu { position:fixed; z-index:20; padding:6px; max-width:calc(100vw - 12px); max-height:calc(100dvh - 12px); overflow:auto; background:var(--settings-bg,#fafafa); color:var(--control-ink); border:1px solid #83889465; border-radius:16px; box-shadow:0 6px 24px #15192030 }
 .chat-menu button { min-width:155px }
 .chat-menu:not([hidden]) { display:grid; gap:4px }
+.leave-action { --control-ink:#b4222e; color:var(--control-ink) }
+html[data-palette=dark] .leave-action { --control-ink:#ff969e }
+#leave-chat-dialog {
+  width:min(392px,94vw); max-width:none; max-height:90dvh; padding:21px;
+  background:var(--settings-bg,#f7faff); color:var(--control-ink); overflow-wrap:anywhere
+}
+#leave-id[hidden],#leave-status:empty { display:none }
+#leave-id { margin-top:5px }
+#leave-chat-dialog p { margin:13px 0; font-size:15px }
+#leave-scheduled,#leave-status { font-weight:600 }
+.leave-controls { display:flex; flex-wrap:wrap; gap:9px; margin-top:19px }
+.leave-controls button { flex:1 0 auto; padding-inline:12px; font-size:15px }
 #recover-chat:not([hidden]) { margin-inline-start:auto; font-size:12px; padding-inline:10px }
 #message-recovery form { display:flex; flex-wrap:wrap; margin:0; border-radius:12px }
 #message-recovery input { min-width:0; flex:1 1 155px }

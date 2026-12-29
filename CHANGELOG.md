@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.7 · Chats verlassen · 29. Dezember 2026
+
+### Einen Chat verlassen
+
+- **Rechtsklick oder langes Drücken** – Öffne das Menü eines Chats in der Chatliste und wähle „Chat verlassen“. Auf dem Touchscreen hältst du den Chat gedrückt und lässt ihn ohne Ziehen los.
+- **Vorher prüfen** – Der Client zeigt den Chatnamen vor dem Austritt nochmals an. Bei gleichen Namen siehst du auch die Raum-ID. Mit „Abbrechen“ bleibst du im Chat.
+- **Geplante Nachrichten** – Bestätigt ByCS den Austritt, entfallen noch ausstehende Sendungen für diesen Chat. Planungen für andere Chats bleiben erhalten.
+
 ## 1.1.6 · Eigene Chats erstellen · 29. Dezember 2026
 
 ### Mit wem möchtest du schreiben?

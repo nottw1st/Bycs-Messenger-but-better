@@ -41,6 +41,12 @@ Wähle nach der Geräteverifizierung **Chats → Neuer Chat**. Die Vorschläge s
 
 Der Client fordert private Matrix-Räume mit aktivierter Ende-zu-Ende-Verschlüsselung an. Die Schule legt fest, wer Chats erstellen und andere einladen darf. Siehe [ByCS-Anleitung für Lernende](https://www.bycs.de/hilfe-und-tutorials/messenger/chats-erstellen-fuer-lernende-desktop-app/index.html). Einladungen können im offiziellen ByCS-Messenger angenommen werden.
 
+## Chat verlassen
+
+Klicke in der Chatliste mit der rechten Maustaste auf den Chat oder halte ihn gedrückt und lasse ohne Ziehen los. Wähle **Chat verlassen**, prüfe den Namen und bestätige den Austritt. Für den Wiedereintritt brauchst du eventuell eine neue Einladung. Wenn du Mitglied bleiben möchtest, wähle im Menü **Chat ausblenden**.
+
+Während ByCS den Austritt verarbeitet, pausieren noch ausstehende Sendungen für diesen Chat. Bei Erfolg werden sie abgebrochen, bei einem abgelehnten Austritt läuft die Planung weiter. Bereits gestartete Sendungen werden nicht zurückgerufen.
+
 ## Hinweise zu Schaltflächen
 
 Bleibe mit dem Mauszeiger oder dem Apple Pencil etwa 0,75 Sekunden über einem Chatfilter oder einem Symbol in der Chatleiste. Bewege den Zeiger weg oder drücke **Escape**, um die Erklärung auszublenden. Beim Apple Pencil müssen iPad, Stift und Browser das Schweben über dem Display unterstützen.

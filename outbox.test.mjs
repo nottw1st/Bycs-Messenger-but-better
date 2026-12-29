@@ -54,6 +54,43 @@ test("Keep a failed message without automatically resending",async t => {
   assert.deepEqual(queue.entries(),[]);
 });
 
+test("A confirmed leave cancels waiting messages only in the selected room",async t => {
+  const calls = [];
+  const queue = setup(t,async message => calls.push(message));
+  queue.plan(first,200);
+  queue.plan({...first,root:null},400);
+  queue.plan(second,250);
+  const finish = queue.pauseRoom(first.roomId);
+  t.mock.timers.tick(180);
+  await Promise.resolve();
+  assert.deepEqual(calls,[second]);
+  finish(true);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(calls,[second]);
+  assert.deepEqual(queue.entries(),[]);
+});
+
+test("A rejected leave resumes overdue and future messages once, unless cleared",async t => {
+  const calls = [];
+  const queue = setup(t,async message => calls.push(message));
+  queue.plan(first,200);
+  queue.plan(first,600);
+  const finish = queue.pauseRoom(first.roomId);
+  t.mock.timers.tick(150);
+  assert.deepEqual(calls,[]);
+  finish(false);
+  assert.deepEqual(calls,[first]);
+  t.mock.timers.tick(400);
+  await Promise.resolve();
+  assert.deepEqual(calls,[first,first]);
+  queue.plan(first,700);
+  const resume = queue.pauseRoom(first.roomId);
+  queue.clear();
+  resume(false);
+  t.mock.timers.tick(1000);
+  assert.equal(calls.length,2);
+});
+
 test("Start both sends before either completes and report partial failure",async () => {
   const calls = [];
   const gate = Promise.withResolvers();

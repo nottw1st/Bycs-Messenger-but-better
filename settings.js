@@ -121,7 +121,7 @@
   document.getElementById("open-settings").onclick = () => { show(); dialog.showModal(); };
   dialog.querySelector("header button").onclick = () => dialog.close();
   document.addEventListener("keydown",event => {
-    if (document.getElementById("delivery").open) return;
+    if (document.getElementById("delivery").open || document.getElementById("leave-chat-dialog").open) return;
     if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       return;
@@ -158,7 +158,13 @@
   const reset = document.createElement("button");
   reset.setAttribute("role","menuitem");
   reset.textContent = "Nach letzter Aktivität sortieren";
-  menu.append(action,visibility,reset);
+  const leave = document.createElement("button");
+  leave.setAttribute("role","menuitem");
+  leave.setAttribute("aria-haspopup","dialog");
+  leave.className = "leave-action";
+  leave.textContent = "Chat verlassen";
+  leave.dataset.hint = "Beende deine Mitgliedschaft in diesem Chat. Du wirst vorher gefragt.";
+  menu.append(action,visibility,reset,leave);
   document.body.append(menu);
   let current;
 
@@ -198,6 +204,12 @@
   }
   action.onclick = () => toggleList(action,current?.key);
   visibility.onclick = () => toggleList(visibility,current?.hiddenKey);
+  leave.onclick = () => {
+    if (!current) return;
+    const {id,requestLeave} = current;
+    close(true);
+    requestLeave(id);
+  };
   reset.onclick = () => {
     if (!current) return;
     try { localStorage.removeItem(current.orderKey); }
@@ -234,10 +246,10 @@
     }
   });
   window.addEventListener("blur",() => close());
-  window.appendChatRow = function(list,button,scope,id,label,refresh) {
+  window.appendChatRow = function(list,button,scope,id,refresh,requestLeave) {
     const key = "bycs.pins."+scope;
     const pinned = loadChatIds(key).includes(id);
-    entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,orderKey:"bycs.order."+scope,refresh});
+    entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,orderKey:"bycs.order."+scope,refresh,requestLeave});
     button.setAttribute("aria-haspopup","menu");
     button.dataset.hint = "Halte den Chat gedrückt und ziehe ihn zum Verschieben. Lass ohne Ziehen los, um das Menü zu öffnen.";
     button.setAttribute("aria-keyshortcuts","Alt+ArrowUp Alt+ArrowDown");

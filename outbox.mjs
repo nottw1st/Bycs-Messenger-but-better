@@ -37,6 +37,17 @@ export function createOutbox(send, changed) {
     cancel(job) {
       if (job.state !== "sending") remove(job);
     },
+    // Hold only unsent timers while the server processes a leave request.
+    pauseRoom(roomId) {
+      const paused = [...jobs].filter(job => job.message.roomId === roomId && job.state === "waiting");
+      for (const job of paused) clearTimeout(job.timer);
+      return left => {
+        for (const job of paused) {
+          if (left) remove(job);
+          else deliver(job);
+        }
+      };
+    },
     clear() {
       for (const job of jobs) clearTimeout(job.timer);
       jobs.clear();

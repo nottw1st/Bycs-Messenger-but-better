@@ -182,6 +182,8 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
   };
   return {
     sending:key => pending?.key === key && !pending.done,
+    hasScheduled:roomId => queue.entries().some(job => job.message.roomId === roomId && job.state === "waiting"),
+    pauseRoom:queue.pauseRoom,
     clear() {
       pending = null;
       if (dialog.open || first) close();

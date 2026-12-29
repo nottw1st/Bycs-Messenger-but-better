@@ -103,6 +103,17 @@
     </div>
   </section>
 </main>
+<dialog id="leave-chat-dialog" aria-labelledby="leave-title" aria-describedby="leave-note leave-scheduled">
+  <h2 id="leave-title">„<bdi id="leave-name"></bdi>“ verlassen?</h2>
+  <small id="leave-id" hidden></small>
+  <p id="leave-note">Du erhältst hier keine neuen Nachrichten mehr. Um wieder beizutreten, brauchst du eventuell eine neue Einladung.</p>
+  <p id="leave-scheduled" hidden>Geplante Nachrichten für diesen Chat werden beim Austritt abgebrochen.</p>
+  <p id="leave-status" role="status"></p>
+  <div class="leave-controls">
+    <button id="leave-cancel" type="button" autofocus>Abbrechen</button>
+    <button id="leave-confirm" type="button" class="leave-action">Chat verlassen</button>
+  </div>
+</dialog>
 <dialog id="new-chat-dialog" aria-labelledby="new-chat-title">
   <header>
     <h2 id="new-chat-title">Neuer Chat</h2>
