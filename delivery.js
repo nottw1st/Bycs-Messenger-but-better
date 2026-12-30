@@ -73,6 +73,7 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
     $("pair").setAttribute("aria-pressed",String(pair));
     $("schedule-fields").hidden = pair;
     $("pair-fields").hidden = !pair;
+    $("spoiler").hidden = pair;
     submit.textContent = pair ? "Beide jetzt senden" : "Versand planen";
     submit.disabled = !first?.text.trim() || (pair && (!second.value || !text.value.trim()));
     status.textContent = !first?.text.trim() ? "Schreibe zuerst eine Nachricht im Chat." :
@@ -130,6 +131,14 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
     refresh();
   }
   $("delivery-close").onclick = close;
+  // Return focus to the composer before the spoiler handler edits its selection.
+  $("spoiler").addEventListener("click",event => {
+    if (pending || !first || first.key !== getMessage()?.key) {
+      event.stopImmediatePropagation();
+      return;
+    }
+    close();
+  },true);
   dialog.oncancel = event => {
     event.preventDefault();
     close();

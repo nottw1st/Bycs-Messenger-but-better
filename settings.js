@@ -60,18 +60,69 @@
     a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
     return a;
   }
+  const receiptButton = document.getElementById("receipt-open");
+  const receiptMenu = document.getElementById("receipt-options");
+  const [receiptLabel,receiptChoices] = options.receipt;
+  document.getElementById("receipt-title").textContent = receiptLabel;
+  function showReceipts(open) {
+    receiptMenu.hidden = !open;
+    receiptButton.setAttribute("aria-expanded",String(open));
+    if (open) receiptMenu.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  }
+  function updateReceipts() {
+    const current = receiptChoices[prefs.receipt];
+    receiptButton.dataset.hint = "Lesebestätigungen für alle Chats ändern. Aktuell „"+current+"“.";
+    receiptButton.setAttribute("aria-label",receiptLabel+" · "+current);
+    for (const button of receiptMenu.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed",String(button.value === prefs.receipt));
+    }
+  }
+  function savePreference(id,value) {
+    prefs[id] = value;
+    if (id === "receipt") updateReceipts();
+    apply();
+    try { localStorage.setItem(key,JSON.stringify(prefs)); }
+    catch {
+      const message = "Diese Einstellung gilt nur für die aktuelle Sitzung.";
+      if (dialog.open) pane.append(element("p",message));
+      else document.getElementById("status").textContent = message;
+    }
+  }
+  for (const [value,name] of Object.entries(receiptChoices)) {
+    const button = element("button",name);
+    button.type = "button";
+    button.value = value;
+    button.onclick = () => {
+      showReceipts(false);
+      savePreference("receipt",value);
+      receiptButton.focus({preventScroll:true});
+    };
+    receiptMenu.append(button);
+  }
+  updateReceipts();
+  receiptButton.onclick = () => showReceipts(receiptMenu.hidden);
+  document.addEventListener("pointerdown",event => {
+    if (!receiptMenu.hidden && !receiptMenu.contains(event.target) && !receiptButton.contains(event.target)) showReceipts(false);
+  },true);
+  receiptMenu.onkeydown = event => {
+    if (event.key === "Escape" || event.key === "Tab") {
+      event.preventDefault();
+      showReceipts(false);
+      receiptButton.focus({preventScroll:true});
+    } else if (["ArrowUp","ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      const buttons = [...receiptMenu.querySelectorAll("button")];
+      const next = buttons.indexOf(event.target) + (event.key === "ArrowUp" ? -1 : 1);
+      buttons[(next+buttons.length)%buttons.length].focus();
+    }
+  };
   function preference(id) {
     const [label,choices] = options[id];
     const row = element("label",label);
     const select = document.createElement("select");
     for (const [value,name] of Object.entries(choices)) select.add(new Option(name,value));
     select.value = prefs[id];
-    select.onchange = () => {
-      prefs[id] = select.value;
-      apply();
-      try { localStorage.setItem(key,JSON.stringify(prefs)); }
-      catch { pane.append(element("p","Diese Einstellung gilt nur für die aktuelle Sitzung.")); }
-    };
+    select.onchange = () => savePreference(id,select.value);
     if (id === "chatcolor") {
       const preview = element("span","");
       preview.className = "chat-color-preview";

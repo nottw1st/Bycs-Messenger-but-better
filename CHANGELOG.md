@@ -2,7 +2,15 @@
 
 ### GitHub-Releases · 30. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.13) bündelt v1.1.4 bis v1.1.13. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.14) bündelt v1.1.4 bis v1.1.14. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+
+## 1.1.14 · Lesebestätigungen direkt im Chat · 30. Dezember 2026
+
+### Zwei Haken neben dem Sendepfeil
+
+- **Lesebestätigungen senden** – Tippe auf die zwei Haken und wähle „Für andere sichtbar“, „Privater Lesestatus“ oder „Aus“. Ein Haken markiert die aktuelle Auswahl.
+- **Für alle Chats** – Die Auswahl gilt in diesem Browser und entspricht der Einstellung unter „Bedienung“. Bereits gesendete Bestätigungen bleiben bestehen.
+- **Spoiler** – Die Funktion hinter dem durchgestrichenen Auge findest du jetzt unter „＋ → Spoiler“. Du kannst auch weiterhin ||Text|| schreiben.
 
 ## 1.1.13 · Geschützt im Chat schreiben · 30. Dezember 2026
 

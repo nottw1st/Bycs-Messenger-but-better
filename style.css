@@ -514,8 +514,17 @@ body > .typing-toast[data-position=bottom] { top:auto; bottom:max(18px,env(safe-
 #composer { gap:5px }
 #composer :is(#draft,#password-draft) { padding-inline:8px; line-height:1.35; min-height:44px; field-sizing:content }
 #chat-subtitle[hidden] { display:none }
-#chat-stats,.spoiler-control { flex:none; width:42px; height:42px; padding:0; color:var(--control-ink) }
-#chat-stats svg,.spoiler-control svg { display:block; margin:auto; width:21px; height:21px }
+#chat-stats,#receipt-open { flex:none; width:42px; height:42px; padding:0; color:var(--control-ink) }
+#chat-stats svg,#receipt-open svg { display:block; margin:auto; width:21px; height:21px }
+#receipt-options:not([hidden]) {
+  position:absolute; bottom:calc(100% + 8px); right:4px; z-index:12;
+  display:grid; gap:5px; width:min(262px,calc(100% - 8px)); max-height:65dvh; overflow:auto;
+  padding:10px; border:1px solid var(--control-line); border-radius:20px;
+  background:var(--settings-bg,#fafafa); color:var(--control-ink); box-shadow:0 6px 24px #15192030
+}
+#receipt-title { font-size:14px; padding:4px 8px 7px }
+#receipt-options button { min-height:42px; text-align:left; font-size:15px; padding:7px 30px 7px 12px; position:relative }
+#receipt-options button[aria-pressed=true]::after { content:"✓"; position:absolute; right:12px; font-weight:700 }
 #chat-stats:not([hidden]) { margin-inline-start:auto }
 #chat-stats:not([hidden]) ~ #open-threads { margin-inline-start:0 }
 #second-spoiler { font-size:13px; padding:5px 12px; min-height:36px; margin-top:5px }
@@ -647,7 +656,7 @@ html[data-glass] #password-chat .password-primary { background:var(--accent); co
 #password-send { flex:none; width:46px; height:46px; padding:0; font-size:26px }
 @media(max-width:420px) {
   #password-chat { padding:15px }
-  #password-open,#composer .spoiler-control,#delivery-options { width:37px }
+  #password-open,#receipt-open,#delivery-options { width:37px }
 }
 
 #updates {
