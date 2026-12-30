@@ -338,6 +338,7 @@ html[data-glass] .message-reactions .reaction-chip[aria-pressed=true] {
 #message-details { background:var(--settings-bg,#f7faf8); width:min(340px,90vw) }
 #message-details .custom-reaction { margin:10px 0; gap:4px; padding:0; box-shadow:none; background:none }
 .custom-reaction input { min-width:0; width:100% }
+html[data-palette=dark] .custom-reaction input { background:#292a2f; color:var(--control-ink); border-color:var(--control-line) }
 .reader-list { max-height:40dvh; overflow:auto; padding-inline-start:24px }
 
 #chat[data-thread-mode] #back { display:grid; place-items:center; flex:none }
@@ -568,6 +569,23 @@ html[data-glass] .body button.glitch-spoiler[aria-expanded=true] { background:#6
 .avatar.sender-avatar { width:24px; height:24px; font-size:10px }
 .profile-preview { width:76px; height:76px; margin-bottom:8px }
 #message-details[data-mode=reaction] { padding:16px; width:min(375px,94vw); max-width:none }
+.reaction-categories { display:flex; gap:7px; margin:12px 0 8px }
+.reaction-categories button { flex:1; font-size:14px; padding:7px 10px }
+.extra-legend,.extra-feedback { font-size:13px; line-height:1.35 }
+.extra-feedback { color:var(--control-focus); font-weight:650; margin:-4px 0 10px }
+.extra-feedback:empty { display:none }
+.extra-reaction { position:relative }
+.extra-reaction::after {
+  content:"✦"; position:absolute; top:-2px; right:-2px; pointer-events:none;
+  display:grid; place-items:center; width:14px; height:14px; border-radius:50%;
+  background:#ffe096; color:#664000; font: bold 12px/1 system-ui,sans-serif;
+  box-shadow:0 0 0 1px #97611875,0 1px 3px #31220826
+}
+.reactor-emojis .extra-reaction { display:inline-block; padding-right:5px }
+.reactor-emojis .extra-reaction::after { top:0; width:12px; height:12px; font-size:10px }
+.custom-reaction button,.message-reactions .reaction-chip { flex:none }
+.message-reactions .extra-reaction.reaction-chip { padding-right:14px }
+.emoji-picker .extra-reaction { font-size:20px }
 .emoji-picker { grid-template-columns:repeat(6,minmax(0,1fr)); max-height:42dvh; overflow:auto; padding:5px; margin:8px -6px }
 .emoji-picker button { min-width:0 }
 html:not([data-liquid-buttons]) .emoji-picker button[aria-pressed=true] { outline:2px solid var(--control-focus) }

@@ -1,6 +1,7 @@
 import { EventStatus } from "matrix-js-sdk";
 import { memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 import { loadReactionPage, reactionPeople, reactionsFor, removeLoadedReaction } from "./reaction-list.mjs";
+import { extraReactions, isExtraReaction } from "./extra-reactions.mjs";
 
 const emojis = [
   "👍","❤️","😂","😮","😢","🎉","🔥","🙌","✅","👀","🤔","🙏",
@@ -84,6 +85,16 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     else control.title = label;
     control.setAttribute("aria-label",label);
     control.onclick = onClick;
+    return control;
+  }
+  function markExtra(control,emoji) {
+    if (!isExtraReaction(emoji)) return control;
+    control.classList.add("extra-reaction");
+    const label = control.getAttribute("aria-label") || emoji;
+    const hint = label+" · Extra außerhalb der ByCS-Auswahl";
+    control.setAttribute("aria-label",hint);
+    control.dataset.hint = hint;
+    control.removeAttribute("title");
     return control;
   }
   function open(kind, room, id) {
@@ -179,7 +190,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
         body.querySelector(".reactor-list")?.scrollTo(0,0);
       });
       item.setAttribute("aria-pressed",String(view.filter === emoji));
-      filters.append(item);
+      filters.append(markExtra(item,emoji));
     }
     filter(null,counts.reduce((sum,[,count]) => sum+count,0));
     for (const [emoji,count] of counts) filter(emoji,count);
@@ -190,7 +201,12 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       const who = node("div","","");
       who.append(node("strong","",person.name));
       if (person.name !== person.id) who.append(node("small","",person.id));
-      row.append(who,node("span","reactor-emojis",person.emojis.join(" ")));
+      const icons = node("span","reactor-emojis","");
+      for (const emoji of person.emojis) {
+        if (icons.childElementCount) icons.append(" ");
+        icons.append(markExtra(node("span","",emoji),emoji));
+      }
+      row.append(who,icons);
       list.append(row);
     }
     body.replaceChildren(filters,list);
@@ -209,7 +225,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       const label = own ? emoji+" entfernen" : "Mit "+emoji+" reagieren";
       const action = button("reaction-toggle",label,label,() => toggle(room,id,emoji,view));
       action.disabled = view.loading || Boolean(own?.status);
-      body.append(action);
+      body.append(markExtra(action,emoji));
     }
     const selected = filters.querySelector('[aria-pressed="true"]');
     if (focused) selected.focus({preventScroll:true});
@@ -253,7 +269,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     metric(reactors.size,"Reagierende Personen");
     const breakdown = node("div","stat-reactions","");
     for (const [emoji,count] of [...reactionTotals].sort((a,b) => b[1]-a[1])) {
-      breakdown.append(node("span","",emoji+" × "+count));
+      breakdown.append(markExtra(node("span","",emoji+" × "+count),emoji));
     }
     const hint = node("p","stat-hint",single ?
       "Basis sind sichtbare Lesebestätigungen aktuell beigetretener Personen. Mehrfache Aufrufe sind nicht messbar." :
@@ -299,11 +315,25 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     const picker = details;
     const choices = node("div","emoji-picker","");
     const reactions = reactionsFor(room,id);
-    for (const emoji of emojis) {
-      const item = button("",emoji,emoji,() => toggle(room,id,emoji,picker));
-      item.setAttribute("aria-pressed",String(Boolean(reactions.get(emoji)?.has(getClient().getUserId()))));
-      choices.append(item);
+    const tabs = node("div","reaction-categories","");
+    const standard = button("","Auswahl","Schnellauswahl",() => display(false));
+    const extras = button("","✦ Extras","Zusätzliche Reaktionen",() => display(true));
+    tabs.append(standard,extras);
+    const legend = node("small","extra-legend","✦ Extra · Fehlt in der ByCS-Auswahl. Die Anzeige hängt vom Gerät ab.");
+    function display(onlyExtras) {
+      standard.setAttribute("aria-pressed",String(!onlyExtras));
+      extras.setAttribute("aria-pressed",String(onlyExtras));
+      const items = document.createDocumentFragment();
+      for (const emoji of onlyExtras ? Object.keys(extraReactions) : emojis) {
+        const label = extraReactions[emoji] || emoji;
+        const item = button("",emoji,label,() => toggle(room,id,emoji,picker));
+        item.setAttribute("aria-pressed",String(Boolean(reactions.get(emoji)?.has(getClient().getUserId()))));
+        items.append(markExtra(item,emoji));
+      }
+      choices.replaceChildren(items);
+      choices.scrollTop = 0;
     }
+    display(false);
     const custom = node("form","custom-reaction","");
     const input = node("input","","");
     input.autocomplete = "off";
@@ -312,6 +342,14 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     input.setAttribute("aria-label","Eigenes Emoji");
     const submit = node("button","","Reagieren");
     submit.type = "submit";
+    const feedback = node("small","extra-feedback","");
+    feedback.setAttribute("role","status");
+    input.oninput = () => {
+      const extra = isExtraReaction(input.value.trim());
+      submit.classList.toggle("extra-reaction",extra);
+      feedback.textContent = extra ? "✦ Extra-Reaktion" : "";
+      note.hidden = true;
+    };
     custom.append(input,submit);
     custom.onsubmit = event => {
       event.preventDefault();
@@ -322,7 +360,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
         note.hidden = false;
       }
     };
-    body.append(choices,custom);
+    body.append(tabs,legend,choices,custom,feedback);
     choices.firstElementChild.focus();
   }
   function showMenu(room,event,members,receipts,anchor) {
@@ -341,7 +379,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
     const ready = !event.status && !event.isDecryptionFailure();
     if (ready && canReact(room,getClient().getUserId())) {
       const strip = node("div","message-emoji-strip","");
-      for (const emoji of emojis.slice(0,6)) strip.append(button("",emoji,emoji,() => toggle(room,id,emoji,current)));
+      for (const emoji of emojis.slice(0,6)) strip.append(markExtra(button("",emoji,emoji,() => toggle(room,id,emoji,current)),emoji));
       strip.append(button("","＋","Weitere Emojis",() => showPicker(room,id)));
       body.append(strip);
     }
@@ -406,7 +444,7 @@ export function createMessageActions(node, getClient, getRoom, refresh, setStatu
       chip.setAttribute("aria-haspopup","dialog");
       chip.setAttribute("aria-label","Reaktionen anzeigen · "+label);
       chip.setAttribute("aria-pressed",String(own));
-      chips.append(chip);
+      chips.append(markExtra(chip,emoji));
     }
     if (chips.childElementCount) bubble.append(chips);
   }

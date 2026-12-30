@@ -2,7 +2,15 @@
 
 ### GitHub-Releases · 30. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.14) bündelt v1.1.4 bis v1.1.14. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.15) bündelt v1.1.4 bis v1.1.15. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+
+## 1.1.15 · Zusätzliche Emoji-Reaktionen · 30. Dezember 2026
+
+### Der goldene Stern
+
+- **✦ Extras** – Öffne an einer Nachricht „⋯ → ＋ → ✦ Extras“. Dort findest du 180 Emojis, die in der verglichenen ByCS-Auswahl fehlen.
+- **Direkt erkennbar** – Der Stern kennzeichnet Extras in der Schnellauswahl, bei der Eingabe eines eigenen Emojis und in der Reaktionsübersicht. Auch neue Kombinationen mit Hauttönen werden erkannt.
+- **Anzeige auf anderen Geräten** – Der Client sendet nur das Emoji. Der Stern bleibt in diesem Client. Ob andere das Emoji sehen können, hängt von ihrem Gerät und ihrer App ab.
 
 ## 1.1.14 · Lesebestätigungen direkt im Chat · 30. Dezember 2026
 
