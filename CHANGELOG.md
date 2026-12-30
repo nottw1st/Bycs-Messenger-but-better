@@ -4,6 +4,10 @@
 
 - **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.18) bündelt v1.1.4 bis v1.1.18. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
 
+## 1.1.20 · Erweiterte Vorteilsliste · 30. Dezember 2026
+
+- **Zwölf Stichpunkte** – Unter „Einstellungen → Vorteile“ und in der README unter „Warum dieser Client?“ findest du jetzt die erweiterte Liste.
+
 ## 1.1.19 · Vorteile auf einen Blick · 30. Dezember 2026
 
 - **Einstellungen → Vorteile** – Sechs kurze Stichpunkte zeigen, was du mit diesem Client machen kannst. Dieselbe Liste findest du auf GitHub unter „Warum dieser Client?“.

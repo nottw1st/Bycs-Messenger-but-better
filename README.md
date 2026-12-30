@@ -4,12 +4,18 @@ Inoffizieller deutschsprachiger Webclient für das iPad (und ggf. Windows). Die 
 
 ## Warum dieser Client?
 
-- Chats per Ziehen sortieren
 - Eigene Tippanzeige ausschalten
-- Lesebestätigungen im Chat ändern
-- Mit 180 Extra-Emojis reagieren
-- Texte mit Passwort schützen
-- Gespeicherte Texte auch nach dem Löschen lesen
+- Lesebestätigungen im Chat ändern oder ausschalten
+- Mit 180 Extra-Emojis reagieren (für Nutzer des offiziellen Clients sichtbar, aber nicht selbst nutzbar)
+- Geheime Nachrichten in beliebige Chats schreiben (nur für Personen mit demselben Schlüssel und diesem Client lesbar)
+- Gelöschte Nachrichten weiterhin sehen (nur wenn du das Original angesehen hast)
+- Eigene Themes
+- Eigene Namensschilder und Farben für beliebige Personen (nur für dich sichtbar)
+- Text- und Uploadlimits umgehen
+- Individuelle Push-Mitteilungen bei beliebigen Ereignissen (z. B. wenn Max Mustermann schreibt)
+- Keine nervigen PIN- oder Biometriesperren
+- Geplante Nachrichten verschicken
+- 100 % Open Source
 
 ## Ausprobieren
 
