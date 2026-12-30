@@ -11,6 +11,11 @@ const emojis = [
 ];
 const emojiPattern = /^(?:[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}\u{E0020}-\u{E007F}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*)$/u;
 
+export function reactionSummary(room,id) {
+  return [...reactionsFor(room,id)].filter(([emoji]) => emoji.length <= 32 && emojiPattern.test(emoji))
+    .map(([emoji,people]) => emoji+" × "+people.size).join("  ");
+}
+
 export function createMessageActions(node, getClient, getRoom, refresh, setStatus, actions) {
   const dialog = document.getElementById("message-details");
   const title = document.getElementById("message-details-title");

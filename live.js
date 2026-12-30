@@ -1,5 +1,5 @@
 import { installAccountSettings } from "./account-settings.js";
-import { avatar, clearAvatars, roomAvatar } from "./avatars.js";
+import { avatar, clearAvatars, roomAvatar, setAvatarArchive } from "./avatars.js";
 import { createTypingAlerts } from "./typing-alerts.mjs";
 import { installDelivery } from "./delivery.js";
 import { installPasswordChat } from "./password-chat.js";
@@ -11,10 +11,11 @@ import { attachComposer } from "./mention-picker.js";
 import { installSendKey } from "./send-key.mjs";
 import { messageContent, mentionsUser } from "./rich-messages.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
-import { createMessageActions } from "./message-actions.js";
+import { createMessageActions, reactionSummary } from "./message-actions.js";
 import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
 import { installHistoryCache } from "./history-cache.mjs";
 import { createDeletedMessages } from "./deleted-messages.mjs";
+import { createLocalArchive } from "./local-archive.mjs";
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 import { createClient, ClientEvent, EventStatus, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
@@ -60,8 +61,27 @@ let releaseDeviceLock;
 const drafts = new Map();
 const replies = new Map();
 const threadDirectory = new Map();
+let archive;
+const archiveError = () => status("Gerätespeicher nicht verfügbar. Prüfe den freien Browserspeicher.");
+const cacheAllowed = room => trusted && visibleRoom(room) &&
+  room.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm === "m.megolm.v1.aes-sha2";
 const deletedMessages = createDeletedMessages(room => trusted && visibleRoom(room),
-  (event,room) => plainDisplayText(messageText(event),room));
+  (event,room) => plainDisplayText(messageText(event),room),{
+    archive:() => archive,allowed:cacheAllowed,refresh:() => queueRender(),report:archiveError,reactions:reactionSummary
+  });
+function scanArchive() {
+  if (!trusted || !archive?.enabled()) return;
+  for (const room of client.getRooms()) deletedMessages.scan(room);
+}
+function archiveEvent(event,room) {
+  if (!archive?.enabled() || !trusted) return;
+  if (!room?.roomId) room = client.getRoom(event.getRoomId());
+  if (!cacheAllowed(room)) return;
+  if (event.getType() === "m.reaction") {
+    const target = event.getRelation()?.event_id;
+    if (target) queueMicrotask(() => deletedMessages.remember(room,room.findEventById(target),true));
+  } else deletedMessages.remember(room,event);
+}
 // The HTTP acknowledgement can precede the membership change in /sync.
 const leftBeforeSync = new WeakSet();
 const callback = new URL(location.pathname, location.origin);
@@ -167,7 +187,7 @@ action($("logout"), async () => {
   clearTimeout(startupTimer);
   forgetSession();
   try {
-    await historyCache?.clear();
+    await Promise.all([historyCache?.clear(),archive?.clear().catch(archiveError)]);
     await client.clearStores({cryptoDatabasePrefix:"custom-bycs-" + client.getDeviceId()});
   } finally { location.replace(callback.href); }
 });
@@ -543,7 +563,7 @@ function render(autoReceipt = true,listOnly = false) {
       bubble.classList.add("deleted-message");
       text.textContent = saved?.text || "";
     } else appendMessageText(text,event,active,client.getUserId());
-    const time = new Date(event.getTs());
+    const time = new Date(event.getTs() ?? saved?.time);
     const meta = node("div","meta",Number.isFinite(time.getTime()) ?
       time.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "");
     bubble.append(row);
@@ -557,6 +577,7 @@ function render(autoReceipt = true,listOnly = false) {
     }
     if (removed) meta.prepend(node("span","deleted-label","Nachricht gelöscht"));
     if (!removed || saved?.text) bubble.append(text);
+    if (removed && saved?.reactions) bubble.append(node("small","saved-reactions","Frühere Reaktionen · "+saved.reactions));
     bubble.append(meta);
     if (!removed) messageActions.append(active,event,members,receiptsFor(event),bubble,meta);
     const count = threadId ? 0 : threadReplyCount(active,event);
@@ -695,6 +716,7 @@ $("leave-confirm").onclick = async () => {
   if (!left || client !== session) return;
   historyCache?.invalidate(room);
   deletedMessages.forget(room);
+  archive?.forget(room.roomId).catch(archiveError);
   if (room.getMyMembership() === "join") leftBeforeSync.add(room);
   leaveDialog.close();
   render(false);
@@ -717,11 +739,13 @@ async function checkDevice() {
   const trust = await client.getCrypto().getDeviceVerificationStatus(client.getUserId(),client.getDeviceId());
   if (!liveReady) return;
   clearTimeout(startupTimer);
+  const wasTrusted = trusted;
   trusted = trust?.crossSigningVerified === true;
   if (trusted) {
     $("connection-prompt").hidden = true;
     status("Verbunden");
     showUpdates();
+    if (!wasTrusted) scanArchive();
   } else if ($("connection-prompt").hidden || $("verify").hidden) {
     showConnection("Zugriff bestätigen","Öffne zuerst den offiziellen ByCS-Messenger mit demselben Konto in einer bereits verifizierten Sitzung. Lass sie während der Bestätigung geöffnet.",true);
   }
@@ -888,9 +912,14 @@ async function start() {
     status("Das Laden dauert länger. Prüfe deine Verbindung oder versuche es erneut.");
     $("retry-connection").hidden = false;
   },15000);
-  const cache = remember && saved ? installHistoryCache(client,siteDirectory,room =>
-    trusted && visibleRoom(room) && room.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm ===
-      "m.megolm.v1.aes-sha2").catch(() => undefined) : null;
+  const cache = remember && saved ? installHistoryCache(client,siteDirectory,cacheAllowed).catch(() => undefined) : null;
+  if (remember && saved) {
+    archive = createLocalArchive(siteDirectory,client,archiveError);
+    setAvatarArchive(client,archive);
+    archive.ready.then(scanArchive);
+    for (const type of [RoomEvent.Timeline,RoomEvent.LocalEchoUpdated,MatrixEventEvent.Decrypted,MatrixEventEvent.Replaced])
+      client.on(type,archiveEvent);
+  }
   await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});
   historyCache = await cache;
   status("Chatliste wird mit ByCS abgeglichen …");
@@ -901,6 +930,7 @@ async function start() {
       stopSession();
       trusted = false;
       historyCache?.clear().catch(() => {});
+      archive?.clear().catch(archiveError);
       client.store?.deleteAllData().catch(() => {});
       forgetSession();
       $("logout").hidden = true;
@@ -934,7 +964,10 @@ async function start() {
   client.on("crypto.devicesUpdated",users => { if (users.includes(auth.userId)) trustChanged(); });
   client.on("userTrustStatusChanged",id => { if (id === auth.userId) trustChanged(); });
   client.on(RoomEvent.MyMembership,room => {
-    if (room.getMyMembership() !== "join") deletedMessages.forget(room);
+    if (room.getMyMembership() !== "join") {
+      deletedMessages.forget(room);
+      archive?.forget(room.roomId).catch(archiveError);
+    }
     leftBeforeSync.delete(room);
     queueRender();
   });
@@ -965,4 +998,10 @@ start().catch(() => {
   status("Verbindung fehlgeschlagen. Prüfe den Webzugang und lade die Seite erneut.");
 });
 
-installAccountSettings(() => trusted ? client : null,recovery.open,typingAlerts);
+installAccountSettings(() => trusted ? client : null,recovery.open,typingAlerts,() => archive,() => {
+  if (!archive.enabled()) deletedMessages.clear();
+  clearAvatars();
+  for (const room of client.getRooms()) rows.delete(room);
+  scanArchive();
+  render(false);
+});

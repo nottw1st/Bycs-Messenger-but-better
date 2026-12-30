@@ -38,7 +38,17 @@ Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske
 
 Der erste Abgleich fragt pro Chat ein aktuelles Ereignis für die Vorschau an. Öffnest du einen Chat, lädt der Client den Verlauf in Abschnitten von bis zu 40 Ereignissen. Beim Scrollen nach oben zeigt er zuerst schon geladene Abschnitte an. Falls der Start länger als 15 Sekunden dauert, erscheint **Erneut verbinden**.
 
-**Gelöschte Nachrichten** bleiben mit dem Hinweis „Nachricht gelöscht“ sichtbar, wenn der Tab den Text vor der Löschung entschlüsselt hat. Das gilt auch für deine Nachrichten auf den Geräten anderer Nutzer dieses Clients. Spoiler bleiben verdeckt. Die Kopie bleibt nur im Arbeitsspeicher, solange die Nachricht geladen ist. Beim Neuladen, Abmelden oder Austritt aus dem Chat geht sie verloren. Geschützte Texte verschwinden bereits beim Sperren des Passwortchats. War eine Nachricht beim Laden schon gelöscht, erscheint nur der Hinweis.
+**Gelöschte Nachrichten** bleiben mit dem Hinweis „Nachricht gelöscht“ sichtbar, wenn der Tab den Text vor der Löschung entschlüsselt hat. Das gilt auch für deine Nachrichten auf Geräten anderer Nutzer dieses Clients. Standardmäßig endet diese Anzeige beim Neuladen. Spoiler bleiben verdeckt und geschützte Texte verschwinden beim Sperren des Passwortchats.
+
+### Verlauf auf diesem Gerät behalten
+
+Wähle beim Anmelden **Auf diesem persönlichen Gerät angemeldet bleiben**. Schalte danach unter **Einstellungen → Sicherheit → Verlauf auf diesem Gerät behalten** den zusätzlichen Speicher ein. Er ist standardmäßig aus.
+
+Der Client speichert den letzten lesbaren Text geladener Nachrichten aus verschlüsselten Chats, Zeitstempel, bekannte Reaktionszahlen und abgerufene Profilbilder. Er lädt dafür keine zusätzlichen Chats herunter. Nach einem Neustart kann er einen gespeicherten Text wieder anzeigen, wenn ByCS die zugehörige gelöschte Nachricht im Verlauf liefert. Ohne zuvor gespeicherten Text bleibt nur der Hinweis. Der Passwortchat ist ausgenommen.
+
+Die Kopien liegen mit AES-GCM verschlüsselt in IndexedDB. Der Browser speichert den nicht exportierbaren Schlüssel im selben Profil. Wer deine angemeldete Sitzung benutzt, kann die Texte lesen. Raum-, Nachrichten- und Medien-IDs können lokal lesbar sein. Beim Austritt aus einem Chat entfernt der Client dessen gespeicherte Texte. Ausschalten oder Abmelden löscht den zusätzlichen Speicher einschließlich Schlüssel. Auch der Browser kann Daten bei Platzmangel entfernen.
+
+### Normaler Verlaufsspeicher
 
 Mit **Auf diesem persönlichen Gerät angemeldet bleiben** speichert der Matrix-Client den letzten Abgleich einschließlich Raumdaten in IndexedDB. Der zusätzliche Verlaufsspeicher hält ältere Abschnitte des Hauptchats im Matrix-Format vor. Verschlüsselte Texte bleiben dabei verschlüsselt. Metadaten wie Raum- und Absender-IDs können lokal lesbar sein. Nutze diese Option nur auf deinem eigenen Gerät.
 

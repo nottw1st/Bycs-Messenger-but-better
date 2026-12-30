@@ -3,6 +3,8 @@
 export const avatarTypes = ["image/png","image/jpeg","image/webp","image/gif"];
 const cache = new Map();
 const targets = new WeakMap();
+const archives = new WeakMap();
+export function setAvatarArchive(client,archive) { archives.set(client,archive); }
 const waiting = new Set();
 let cleanupQueued = false;
 export const maxAvatarBytes = 10*1024*1024;
@@ -41,14 +43,39 @@ async function download(client,mxc,signal) {
     if (length > maxAvatarBytes) { await reader.cancel(); return; }
     chunks.push(value);
   }
-  // Some homeservers use application/octet-stream for all user media.
-  const blob = new Blob(chunks);
+  return imageBlob(new Blob(chunks));
+}
+
+// Validate cached media the same way as newly fetched bytes.
+async function imageBlob(blob) {
+  if (blob.size > maxAvatarBytes) return;
   const head = String.fromCharCode(...new Uint8Array(await blob.slice(0,12).arrayBuffer()));
   const type = head.startsWith("GIF87a") || head.startsWith("GIF89a") ? "image/gif" :
     head.startsWith("\x89PNG\r\n\x1a\n") ? "image/png" :
     head.startsWith("RIFF") && head.slice(8,12) === "WEBP" ? "image/webp" :
     head.startsWith("\xff\xd8") ? "image/jpeg" : null;
   if (type) return blob.slice(0,blob.size,type);
+}
+
+async function cachedAvatar(client,mxc,signal) {
+  const archive = archives.get(client);
+  if (archive) await archive.ready;
+  if (signal.aborted) return;
+  if (!archive?.enabled()) return download(client,mxc,signal);
+  try {
+    const bytes = await archive.avatar(mxc);
+    if (bytes) {
+      const cached = await imageBlob(new Blob([bytes]));
+      if (cached) return cached;
+    }
+  } catch { /* Retry through the authenticated media endpoint. */ }
+  if (signal.aborted) return;
+  const blob = await download(client,mxc,signal);
+  if (blob && !signal.aborted) {
+    const bytes = await blob.arrayBuffer();
+    if (!signal.aborted) archive.saveAvatar(mxc,bytes);
+  }
+  return blob;
 }
 
 async function show(target) {
@@ -58,7 +85,7 @@ async function show(target) {
   if (!entry || entry.retryAt <= Date.now()) {
     entry = {};
     cache.set(mxc,entry);
-    entry.ready = download(session,mxc,controller.signal).then(blob => {
+    entry.ready = cachedAvatar(session,mxc,controller.signal).then(blob => {
       if (!blob || cache.get(mxc) !== entry) return;
       entry.url = URL.createObjectURL(blob);
       entry.size = blob.size;

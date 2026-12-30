@@ -245,11 +245,43 @@ async function availability(client,box) {
   });
 }
 const pages = {Konto:account,Sitzungen:devices,Sicherheit:security,Mitteilungen:notifications,Verfügbarkeit:availability};
-export function installAccountSettings(getClient,openRecovery,typingAlerts) {
+function archiveSettings(box,archive,changed) {
+  const field = input("on","checkbox");
+  field.disabled = true;
+  field.id = "device-archive";
+  row(box,"Verlauf auf diesem Gerät behalten",field);
+  const note = el("p",archive ?
+    "Speichert geladene Texte, Reaktionszahlen und Profilbilder verschlüsselt. Auch später gelöschte Texte bleiben sichtbar. Ausschalten oder Abmelden löscht diese Kopien. Passworttexte sind ausgenommen." :
+    "Melde dich dafür auf deinem persönlichen Gerät mit „Angemeldet bleiben“ an.");
+  note.id = "archive-note";
+  field.setAttribute("aria-describedby",note.id);
+  box.append(note);
+  if (!archive) return;
+  const state = el("small","");
+  state.setAttribute("role","status");
+  box.append(state);
+  archive.ready.then(() => {
+    field.checked = archive.enabled();
+    field.disabled = !archive.available();
+    if (field.disabled) state.textContent = "Dieser Browser stellt keinen verschlüsselten Gerätespeicher bereit.";
+  });
+  field.onchange = async () => {
+    field.disabled = true;
+    state.textContent = "Wird aktualisiert …";
+    try {
+      await archive.setEnabled(field.checked);
+      changed();
+      state.textContent = archive.enabled() ? "Gerätespeicher aktiv." : "Lokale Kopien gelöscht.";
+    } catch { state.textContent = "Speicher konnte nicht aktualisiert werden. Prüfe die Browserdaten."; }
+    finally { field.checked = archive.enabled(); field.disabled = !archive.available(); }
+  };
+}
+export function installAccountSettings(getClient,openRecovery,typingAlerts,getArchive,archiveChanged) {
   window.addEventListener("bycs-settings-page",async ({detail:{category,section}}) => {
     const client = getClient();
     if (!client || !pages[category]) return;
     section.replaceChildren();
+    if (category === "Sicherheit") archiveSettings(section,getArchive(),archiveChanged);
     if (category === "Mitteilungen") {
       typingAlerts.settings(section);
       const rules = el("div");
