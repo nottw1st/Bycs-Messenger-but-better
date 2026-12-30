@@ -88,14 +88,14 @@
     <div id="thread" aria-label="Nachrichtenverlauf"></div>
     <div class="composer">
       <div id="password-banner" hidden>
-        <span>Passwortchat offen<br><small>Dieses Feld sendet an alle.</small></span>
+        <span role="status"><strong id="password-mode"></strong><br><small id="password-info-mode"></small></span>
         <button id="password-lock" type="button" data-hint="Blende geschützte Texte aus und lösche den geschützten Entwurf.">Sperren</button>
       </div>
       <p id="typing" role="status" hidden></p>
       <div id="reply-preview" hidden><div><strong id="reply-name"></strong><p id="reply-text"></p></div><button id="cancel-reply" type="button" aria-label="Antwort abbrechen" data-hint="Entferne den Bezug zur Nachricht. Dein Entwurf bleibt erhalten.">×</button></div>
       <form id="composer">
         <button id="delivery-options" type="button" disabled aria-label="Versandoptionen" data-hint="Plane den Versand für später oder sende unterschiedliche Texte an zwei Chats." aria-haspopup="dialog">＋</button>
-        <button id="password-open" type="button" hidden aria-label="Passwortchat öffnen" data-hint="Öffne den Passwortchat für Texte mit einem gemeinsamen Passwort." aria-haspopup="dialog">
+        <button id="password-open" type="button" hidden aria-label="Passwortchat öffnen" data-hint="Öffne den Passwortchat. Nach dem Entsperren schaltet ein Tipp den Schutz beim Schreiben um. Halten öffnet den Passwortchat." aria-haspopup="dialog">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14.5v2"/></svg>
         </button>
         <textarea id="draft" rows="1" maxlength="4000" aria-label="Nachricht" placeholder="Nachricht schreiben …" disabled></textarea>
@@ -148,7 +148,7 @@
 <dialog id="password-chat" aria-labelledby="password-title">
   <header>
     <div><h2 id="password-title">Passwortchat</h2><small id="password-room"></small></div>
-    <button id="password-close" type="button" aria-label="Sperren und schließen" data-hint="Sperre den Passwortchat und lösche den Entwurf.">×</button>
+    <button id="password-close" type="button" aria-label="Zurück zum Chat" data-hint="Zurück zum Chat. Der Passwortchat bleibt nach dem Entsperren offen.">×</button>
   </header>
   <section id="password-gate">
     <p>Vereinbart ein eigenes Passwort außerhalb von ByCS. Verwende dafür nie dein Schulpasswort.</p>
@@ -164,10 +164,10 @@
   </section>
   <button id="password-older" type="button" hidden>Ältere Nachrichten laden</button>
   <div id="password-history" aria-label="Passwortgeschützte Nachrichten" role="log" hidden></div>
-  <button id="password-mix" type="button" hidden data-hint="Zeige passende Texte zwischen den normalen Nachrichten. Der Passwortchat bleibt offen.">Im Chat anzeigen</button>
+  <button id="password-change" type="button" hidden data-hint="Sperre den bisherigen Passwortchat und lösche den geschützten Entwurf.">Passwort wechseln</button>
   <p id="password-status" role="status"></p>
   <section id="password-write" hidden>
-    <small>Nur hier sendest du mit Passwort. Das × sperrt den Passwortchat und löscht den Entwurf.</small>
+    <small>Hier sendest du immer mit Passwort. Mit × kehrst du zum Chat zurück. Dort schaltest du den geschützten Versand am Schloss ein und aus. Halten öffnet dieses Fenster.</small>
     <div>
       <textarea id="password-draft" rows="2" maxlength="4000" autocomplete="off" spellcheck="false" autocorrect="off" aria-label="Geschützter Text" placeholder="Geschützten Text schreiben …"></textarea>
       <button class="password-primary" id="password-send" type="button" aria-label="Verschlüsselt senden" data-hint="Sende den Text mit dem gemeinsamen Passwort verschlüsselt." disabled>↑</button>

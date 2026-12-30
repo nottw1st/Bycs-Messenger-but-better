@@ -512,7 +512,7 @@ body > .typing-toast[data-position=bottom] { top:auto; bottom:max(18px,env(safe-
 /* Message composition, mentions and spoilers */
 #composer,.second-compose { position:relative }
 #composer { gap:5px }
-#composer #draft { padding-inline:8px; line-height:1.35; min-height:44px; field-sizing:content }
+#composer :is(#draft,#password-draft) { padding-inline:8px; line-height:1.35; min-height:44px; field-sizing:content }
 #chat-subtitle[hidden] { display:none }
 #chat-stats,.spoiler-control { flex:none; width:42px; height:42px; padding:0; color:var(--control-ink) }
 #chat-stats svg,.spoiler-control svg { display:block; margin:auto; width:21px; height:21px }
@@ -577,7 +577,7 @@ html:not([data-liquid-buttons]) .emoji-picker button[aria-pressed=true] { outlin
   #chat-stats:not([hidden]) ~ #open-threads:not([hidden]) { margin-inline-start:0 }
   .chat-heading h2 { font-size:16px }
   #composer { margin-inline:7px; padding:5px; gap:3px }
-  #composer #draft { font-size:16px; padding-inline:5px }
+  #composer :is(#draft,#password-draft) { font-size:16px; padding-inline:5px }
 }
 
 /* Password chat has its own draft and never submits the regular chat form. */
@@ -589,7 +589,15 @@ html:not([data-liquid-buttons]) .emoji-picker button[aria-pressed=true] { outlin
   background:var(--bubble-in); color:var(--bubble-ink); font-size:14px; font-weight:650
 }
 #password-banner small { font-size:13px; font-weight:450; color:var(--bubble-muted) }
-#password-lock,#password-mix { flex:none; min-height:40px; padding:6px 13px; font-size:14px }
+#password-lock,#password-change { flex:none; min-height:40px; padding:6px 13px; font-size:14px }
+#password-open { touch-action:manipulation; -webkit-touch-callout:none; user-select:none }
+html #composer #password-open[aria-pressed=true] {
+  --control-focus:#0862db; color:var(--control-focus) !important;
+  background:#2787ff33; box-shadow:0 0 12px #157aff80, inset 0 0 0 2px #2487ff;
+}
+html[data-palette=dark] #composer #password-open[aria-pressed=true] { --control-focus:#85c1ff }
+#composer #password-draft { flex:1; min-width:0; font-size:var(--copy-size,16px) }
+#composer .spoiler-field[hidden] { display:none }
 .password-message {
   --bubble-in:#f1edfc; --bubble-out:#ddcff7; --bubble-line:#9871ca; --bubble-muted:#60358f;
   border-inline-start:4px solid var(--bubble-line)

@@ -89,9 +89,9 @@ Unter **Einstellungen → Konto** kannst du ein GIF auswählen, die Vorschau ans
 
 1. Öffnet mit diesem Client denselben verschlüsselten Chat. Tippt im Hauptverlauf auf das **Schloss** neben dem Plus.
 2. Vereinbart außerhalb von ByCS ein eigenes, zufälliges Passwort mit mindestens 16 Zeichen. Mit **Passwort erzeugen** könnt ihr eines erstellen. Gebt es nur an die gewünschten Personen weiter. Verwendet dafür nie das Schulpasswort oder den ByCS-Wiederherstellungsschlüssel.
-3. Gebt beide das gleiche Passwort ein und tippt auf **Öffnen**. Schreibt ausschließlich im Feld **Geschützten Text schreiben**. Der Pfeil oder Strg/⌘ + Enter sendet den Text. Der gewöhnliche Chat behält seinen eigenen Entwurf und seine üblichen Versandregeln.
-4. Mit **Im Chat anzeigen** erscheinen passende geladene Texte zwischen den normalen Nachrichten. Ihr erkennt sie am Schloss und an der violetten Farbe (türkis bei violetten Chatblasen). Das normale Eingabefeld sendet weiterhin an alle im Chat. Über das **Schloss** kehrt ihr zum geschützten Entwurf zurück.
-5. **Sperren**, das **×** im Passwortchat oder ein Chatwechsel entfernen die geschützten Texte aus der Ansicht und verwerfen den geschützten Entwurf und Schlüssel. Der Client speichert das Passwort nicht dauerhaft. Zum erneuten Öffnen braucht ihr dasselbe Passwort. Es gibt keine Passwortwiederherstellung.
+3. Gebt beide das gleiche Passwort ein und tippt auf **Öffnen**. Mit **×** kehrt ihr zum Chat zurück. Die passenden Texte erscheinen automatisch im Verlauf. Das Schloss ist zunächst aus.
+4. Tippt auf das **Schloss**. Leuchtet es blau, sendet die Chatleiste mit Passwort. Tippt erneut, um wieder an alle zu schreiben. Normaler und geschützter Entwurf bleiben getrennt.
+5. Haltet das Schloss gedrückt oder nutzt Umschalt + Klick, um den Passwortchat erneut zu öffnen. Dort schreibt ihr immer mit Passwort und könnt über **Passwort wechseln** einen anderen Schlüssel eingeben. **Sperren**, ein Passwortwechsel oder ein Chatwechsel verwerfen den geschützten Entwurf und Schlüssel. Es gibt keine Passwortwiederherstellung.
 
 Der Passwortchat zeigt passende Texte aus dem geladenen Raumverlauf. Mit **Ältere Nachrichten laden** könnt ihr weiter zurückgehen. Falls keine der vorhandenen geschützten Nachrichten zum Passwort passt, prüft zuerst die Eingabe. **Mit diesem Passwort neu beginnen** startet bewusst einen getrennten Austausch. Das ändert die Passwörter alter Nachrichten nicht. Ohne vorhandene Nachrichten kann der Client Tippfehler nicht erkennen.
 

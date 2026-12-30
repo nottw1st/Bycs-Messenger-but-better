@@ -176,7 +176,7 @@ function writableRoom(room) {
     room.currentState.maySendEvent("m.room.encrypted",client.getUserId());
 }
 function canWrite() {
-  return !threadBrowser && writableRoom(active);
+  return !threadBrowser && !passwordChat.writing() && writableRoom(active);
 }
 function draftKey(room = active, root = threadId) {
   return JSON.stringify([room?.roomId,root]);
@@ -256,7 +256,7 @@ function showReply(event) {
   $("draft").focus();
 }
 function renderReply() {
-  const event = active && !threadBrowser && replies.get(draftKey());
+  const event = active && !threadBrowser && !passwordChat.writing() && replies.get(draftKey());
   $("reply-preview").hidden = !event;
   if (!event) return;
   $("reply-name").textContent = "Antwort an " + memberName(active,event.getSender());
@@ -477,13 +477,13 @@ function render(autoReceipt = true,listOnly = false) {
   $("icon").hidden = !active;
   $("icon").textContent = active ? initials(active.name) : "";
   avatar($("icon"),trusted ? client : null,roomAvatar(active));
-  $("draft").disabled = !canWrite();
-  $("spoiler").disabled = $("draft").disabled;
   const pane = $("thread");
   const view = JSON.stringify([active?.roomId,threadId,threadBrowser]);
   const scroll = view === renderedConversation ? captureChatScroll(pane) : null;
   renderedConversation = view;
   passwordChat.refresh();
+  $("draft").disabled = !canWrite();
+  $("spoiler").disabled = $("draft").disabled;
   if ($("draft").disabled) closeMentions();
   refreshComposer();
   $("composer").parentElement.hidden = threadBrowser;
@@ -604,7 +604,8 @@ function currentMessage() {
 }
 function refreshComposer() {
   $("delivery-options").disabled = !canWrite() || sending;
-  $("send").disabled = $("delivery-options").disabled || delivery.sending(draftKey());
+  $("send").disabled = passwordChat.writing() ? $("password-send").disabled :
+    $("delivery-options").disabled || delivery.sending(draftKey());
 }
 async function sendMessage({roomId,root,reply,text}) {
   const session = client;
@@ -684,6 +685,7 @@ $("leave-confirm").onclick = async () => {
 };
 $("composer").onsubmit = async e => {
   e.preventDefault();
+  if (passwordChat.writing()) return passwordChat.send();
   if (!canWrite() || sending || delivery.sending(draftKey()) || !$("draft").value.trim()) return;
   const message = currentMessage();
   stopTyping();
