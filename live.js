@@ -13,6 +13,7 @@ import { messageContent, mentionsUser } from "./rich-messages.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
 import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
+import { installHistoryCache } from "./history-cache.mjs";
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 import { createClient, ClientEvent, EventStatus, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
@@ -46,6 +47,7 @@ let threadId = null, threadBrowser = false;
 let mainScroll = null;
 let renderedConversation;
 let trusted = false;
+let historyCache, startupTimer, liveReady = false;
 const recovery = createMessageRecovery(() => trusted ? client : null,render);
 $("recover-chat").onclick = recovery.open;
 let sending = false;
@@ -120,6 +122,8 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  clearTimeout(startupTimer);
+  liveReady = false;
   passwordChat.close();
   clearAvatars();
   typingAlerts.clear();
@@ -154,8 +158,13 @@ action($("logout"), async () => {
   typingAlerts.clear();
   delivery.clear();
   await client.logout(true);
+  liveReady = trusted = false;
+  clearTimeout(startupTimer);
   forgetSession();
-  try { await client.clearStores(); } finally { location.replace(callback.href); }
+  try {
+    await historyCache?.clear();
+    await client.clearStores({cryptoDatabasePrefix:"custom-bycs-" + client.getDeviceId()});
+  } finally { location.replace(callback.href); }
 });
 function visibleRoom(room) {
   return room && !leftBeforeSync.has(room) && room.getMyMembership() === "join" && !room.isSpaceRoom() &&
@@ -192,11 +201,18 @@ function setRoom(room) {
   mainScroll = null;
   restoreDraft();
 }
-let renderScheduled = false;
-function queueRender() {
+let renderScheduled = false, updateConversation = false;
+function queueRender(event) {
+  if (!trusted) return;
+  const roomId = event?.getRoomId?.();
+  if (!roomId || roomId === active?.roomId) updateConversation = true;
   if (renderScheduled) return;
   renderScheduled = true;
-  requestAnimationFrame(() => { renderScheduled = false; render(); });
+  requestAnimationFrame(() => {
+    const listOnly = !updateConversation;
+    renderScheduled = updateConversation = false;
+    render(true,listOnly);
+  });
 }
 function openThread(event) {
   if (!threadId && !threadBrowser) mainScroll = $("thread").scrollTop;
@@ -345,7 +361,11 @@ const chatHistory = createChatHistory($("thread"),() => {
 },queueRender,node);
 const prepareChatList = installChatOrder($("rooms"),queueRender);
 function openRoom(room) {
-  if (active !== room) setRoom(room);
+  if (!trusted || !visibleRoom(room)) return;
+  if (active !== room) {
+    setRoom(room);
+    room.decryptAllEvents?.().catch(() => {});
+  }
   document.body.classList.add("open");
   if (threadId || threadBrowser) showMainChat();
   else {
@@ -364,7 +384,8 @@ const newChat = installNewChat({
     openRoom(room);
   }
 });
-function render(autoReceipt = true) {
+const rows = new WeakMap();
+function render(autoReceipt = true,listOnly = false) {
   newChat.refresh();
   if (!trusted) delivery.clear();
   typingAlerts.validate();
@@ -375,9 +396,10 @@ function render(autoReceipt = true) {
   const direct = new Set(Object.values(client?.getAccountData("m.direct")?.getContent() || {}).flat());
   for (const id of newChat.created.keys()) direct.add(id);
   const hiddenChats = trusted ? window.getHiddenChats(client.getUserId()) : new Set();
+  const pinnedChats = trusted ? window.getPinnedChats(client.getUserId()) : new Set();
   rooms.sort((a,b) => b.getLastActiveTimestamp() - a.getLastActiveTimestamp());
   const rebuild = prepareChatList(rooms,trusted ? client.getUserId() : null);
-  if (rebuild) $("rooms").replaceChildren();
+  const list = $("rooms"), pinned = [], regular = [];
   for (const room of rooms) {
 
     const count = room.getUnreadNotificationCount();
@@ -388,14 +410,29 @@ function render(autoReceipt = true) {
     const types = document.documentElement.dataset.chats;
     if (filter !== "hidden" && (types === "direct" && !direct.has(room.roomId) || types === "groups" && direct.has(room.roomId))) continue;
     if (!room.name.toLocaleLowerCase().includes(query) || filter === "unread" && !count || filter === "group" && direct.has(room.roomId)) continue;
-    const btn = node("button","room","");
-    const info = node("div","summary","");
     const event = room.getLiveTimeline().getEvents().findLast(e => isMainMessage(e) && !e.isRedacted() &&
       ["m.room.encrypted","m.room.message"].includes(e.getType()));
-    info.append(node("strong","",room.name),node("small","",event ? plainDisplayText(messageText(event),room) :
-      direct.has(room.roomId) ? "Direktnachricht" : "Gruppenchat"));
-    btn.append(avatar(node("span","avatar",initials(room.name)),client,roomAvatar(room)),info);
-    if (count && room.getUnreadNotificationCount("highlight") > 0) {
+    const preview = event ? plainDisplayText(messageText(event),room) :
+      direct.has(room.roomId) ? "Direktnachricht" : "Gruppenchat";
+    const picture = roomAvatar(room);
+    const highlighted = count && room.getUnreadNotificationCount("highlight") > 0;
+    const pin = pinnedChats.has(room.roomId);
+    const target = pin ? pinned : regular;
+    const old = rows.get(room);
+    if (old?.row.isConnected && old.name === room.name && old.preview === preview && old.count === count &&
+        old.highlighted === highlighted && old.picture === picture && old.pin === pin) {
+      if (old.selected !== (room === active)) {
+        old.selected = room === active;
+        old.row.firstElementChild.setAttribute("aria-current",String(old.selected));
+      }
+      target.push(old.row);
+      continue;
+    }
+    const btn = node("button","room","");
+    const info = node("div","summary","");
+    info.append(node("strong","",room.name),node("small","",preview));
+    btn.append(avatar(node("span","avatar",initials(room.name)),client,picture),info);
+    if (highlighted) {
       const badge = node("span","highlight-count","@");
       badge.title = "Hervorgehobene ungelesene Nachricht";
       btn.append(badge);
@@ -403,17 +440,30 @@ function render(autoReceipt = true) {
     if (count) btn.append(node("span","count",count));
     btn.setAttribute("aria-current",String(room === active));
     btn.onclick = () => openRoom(room);
-    window.appendChatRow($("rooms"),btn,client.getUserId(),room.roomId,render,requestLeave);
+    const row = window.createChatRow(btn,client.getUserId(),room.roomId,render,requestLeave,pin);
+    rows.set(room,{row,name:room.name,preview,count,highlighted,picture,pin,selected:room===active});
+    target.push(row);
   }
-  if (trusted && !$("rooms").childElementCount) $("rooms").append(node("small","","Keine passenden Chats"));
+  if (rebuild) {
+    const next = new Set([...pinned,...regular]);
+    for (const row of [...list.children]) if (!next.has(row)) row.remove();
+    let before = list.firstElementChild;
+    for (const row of next) {
+      if (before === row) before = row.nextElementSibling;
+      else list.insertBefore(row,before);
+    }
+    if (trusted && !next.size) list.append(node("small","","Keine passenden Chats"));
+  }
   document.title = (total ? "(" + total + ") " : "") + "BycS Messenger";
   if (total && document.documentElement.dataset.badge !== "off") navigator.setAppBadge?.(total).catch(() => {});
   else navigator.clearAppBadge?.().catch(() => {});
   if (active && (!rooms.includes(active) || hiddenChats.has(active.roomId) !== (filter === "hidden"))) {
     setRoom(null);
     document.body.classList.remove("open");
+    listOnly = false;
   }
   if (leaveDialog.open && (!trusted || !leavePending && !rooms.includes(leaveRoom))) leaveDialog.close();
+  if (listOnly && trusted) return;
   if (typingRoom && (typingRoom !== active || !canWrite())) stopTyping();
   const thread = active?.getThread(threadId);
   const roomTitle = active?.name || "Chat auswählen";
@@ -457,7 +507,8 @@ function render(autoReceipt = true) {
     return;
   }
   chatHistory.appendStatus();
-  for (const event of timeline) {
+  const visible = threadId ? timeline : chatHistory.visible(active.getLiveTimeline(),timeline,scroll);
+  for (const event of visible) {
     const protectedBubble = !threadId && passwordChat.inlineBubble(event);
     if (protectedBubble) {
       pane.append(protectedBubble);
@@ -543,8 +594,9 @@ window.addEventListener("online",() => chatHistory.resume());
 $("back").onclick = () => {
   if (threadId || threadBrowser) { showMainChat(); return; }
   passwordChat.close();
-  stopTyping();
+  setRoom(null);
   document.body.classList.remove("open");
+  render(false);
 };
 function currentMessage() {
   const key = draftKey();
@@ -625,6 +677,7 @@ $("leave-confirm").onclick = async () => {
     leavePending = $("leave-cancel").disabled = $("leave-confirm").disabled = false;
   }
   if (!left || client !== session) return;
+  historyCache?.invalidate(room);
   if (room.getMyMembership() === "join") leftBeforeSync.add(room);
   leaveDialog.close();
   render(false);
@@ -644,6 +697,8 @@ $("composer").onsubmit = async e => {
 };
 async function checkDevice() {
   const trust = await client.getCrypto().getDeviceVerificationStatus(client.getUserId(),client.getDeviceId());
+  if (!liveReady) return;
+  clearTimeout(startupTimer);
   trusted = trust?.crossSigningVerified === true;
   if (trusted) {
     $("connection-prompt").hidden = true;
@@ -806,15 +861,29 @@ async function start() {
     verificationMethods:[sasMethod,"m.qr_code.show.v1","m.reciprocate.v1"]});
   $("logout").hidden = false;
   showConnection("Chats werden geladen","Die verschlüsselte ByCS-Sitzung wird geöffnet …");
-  await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});
   $("retry-connection").onclick = () => {
-    if (client.retryImmediately()) showConnection("Verbindung wird aufgebaut","Die gespeicherte ByCS-Sitzung wird erneut verbunden …");
+    if (liveReady && client.retryImmediately()) showConnection("Verbindung wird aufgebaut","Die gespeicherte ByCS-Sitzung wird erneut verbunden …");
     else location.reload();
   };
+  startupTimer = setTimeout(() => {
+    if (trusted || $("connection-prompt").hidden || !$("verify").hidden) return;
+    status("Das Laden dauert länger. Prüfe deine Verbindung oder versuche es erneut.");
+    $("retry-connection").hidden = false;
+  },15000);
+  const cache = remember && saved ? installHistoryCache(client,siteDirectory,room =>
+    trusted && visibleRoom(room) && room.currentState.getStateEvents("m.room.encryption","")?.getContent().algorithm ===
+      "m.megolm.v1.aes-sha2").catch(() => undefined) : null;
+  await client.initRustCrypto({cryptoDatabasePrefix:"custom-bycs-" + auth.deviceId});
+  historyCache = await cache;
+  status("Chatliste wird mit ByCS abgeglichen …");
   client.on(ClientEvent.Sync,(state,previous,data) => {
+    // Cached membership alone must never unlock the UI.
+    if (data?.fromCache) return;
     if (state === SyncState.Error && data?.error?.errcode === "M_UNKNOWN_TOKEN") {
       stopSession();
       trusted = false;
+      historyCache?.clear().catch(() => {});
+      client.store?.deleteAllData().catch(() => {});
       forgetSession();
       $("logout").hidden = true;
       $("connection-prompt").hidden = true;
@@ -824,11 +893,15 @@ async function start() {
       return;
     }
     if (state === SyncState.Prepared ||
-        state === SyncState.Syncing && [SyncState.Error,SyncState.Reconnecting,SyncState.Catchup].includes(previous)) {
+        state === SyncState.Syncing && (!liveReady || [SyncState.Error,SyncState.Reconnecting,SyncState.Catchup].includes(previous))) {
+      liveReady = true;
       checkDevice().then(() => {
         if (trusted) chatHistory.resume();
         if (!saved) status("Diese Sitzung bleibt nur in diesem Tab erhalten. Der Browser hat das Speichern abgelehnt.");
-      }).catch(() => status("Geräteprüfung fehlgeschlagen."));
+      }).catch(() => {
+        showConnection("Geräteprüfung fehlgeschlagen","Verbinde dich erneut, um die Chatliste zu öffnen.");
+        $("retry-connection").hidden = false;
+      });
     }
     if (state === SyncState.Error && state !== previous) {
       showConnection("Verbindung unterbrochen","ByCS verbindet sich automatisch erneut.");
@@ -837,6 +910,7 @@ async function start() {
     if (state !== previous) queueRender();
   });
   function trustChanged() {
+    if (!liveReady) return;
     checkDevice().catch(() => { trusted = false; render(); });
   }
   client.on("crypto.devicesUpdated",users => { if (users.includes(auth.userId)) trustChanged(); });
@@ -858,7 +932,7 @@ async function start() {
     if (member.roomId === active?.roomId) renderTyping();
     typingAlerts.update(member);
   });
-  await client.startClient({initialSyncLimit:40,threadSupport:true});
+  await client.startClient({initialSyncLimit:1,threadSupport:true});
 }
 window.addEventListener("bycs-preferences",() => {
   if (document.documentElement.dataset.typing === "off") stopTyping();

@@ -1,5 +1,17 @@
 # Release Notes
 
+### GitHub-Releases · 30. Dezember 2026
+
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, geschützte Nachrichten und Anmeldung](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.11) bündelt v1.1.4 bis v1.1.11. Die einzelnen Versionshinweise und alle Git-Tags bleiben erhalten.
+
+## 1.1.12 · Schneller zur Chatliste · 30. Dezember 2026
+
+### Weniger Wartezeit auf dem Handy
+
+- **Chatliste zuerst** – Beim ersten Abgleich fragt der Client pro Chat nur ein aktuelles Ereignis an. Den Verlauf lädt er beim Öffnen nach. Dauert der Start länger als 15 Sekunden, kannst du die Verbindung erneut aufbauen.
+- **Weniger Arbeit beim Scrollen** – Unveränderte Chats behalten ihre Schaltflächen. Lange Verläufe erscheinen abschnittsweise, sobald du nach oben scrollst.
+- **Verlauf auf deinem Gerät** – Mit „Auf diesem persönlichen Gerät angemeldet bleiben“ kann der Browser bereits geladene, verschlüsselte Verlaufsteile wiederverwenden. Bei der Abmeldung löscht der Client den lokalen Zwischenspeicher.
+
 ## 1.1.11 · Gerätebestätigung beim Anmelden · 30. Dezember 2026
 
 ### Mit einem anderen Gerät anmelden

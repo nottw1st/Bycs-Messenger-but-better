@@ -169,6 +169,7 @@
     } catch { return []; }
   }
   window.getHiddenChats = scope => new Set(loadChatIds("bycs.hidden-chats."+scope));
+  window.getPinnedChats = scope => new Set(loadChatIds("bycs.pins."+scope));
   function close(restore = false) {
     const entry = current;
     current = null;
@@ -240,9 +241,8 @@
     }
   });
   window.addEventListener("blur",() => close());
-  window.appendChatRow = function(list,button,scope,id,refresh,requestLeave) {
+  window.createChatRow = function(button,scope,id,refresh,requestLeave,pinned) {
     const key = "bycs.pins."+scope;
-    const pinned = loadChatIds(key).includes(id);
     entries.set(button,{id,key,hiddenKey:"bycs.hidden-chats."+scope,orderKey:"bycs.order."+scope,refresh,requestLeave});
     button.setAttribute("aria-haspopup","menu");
     button.dataset.hint = "Halte den Chat gedrückt und ziehe ihn zum Verschieben. Lass ohne Ziehen los, um das Menü zu öffnen.";
@@ -258,7 +258,7 @@
     row.dataset.roomId = id;
     row.dataset.pinned = String(pinned);
     row.append(button);
-    list.insertBefore(row,pinned ? list.querySelector('[data-pinned="false"]') : null);
+    return row;
   };
 })();
 // VIP assignments stay in this browser, scoped to the current account.

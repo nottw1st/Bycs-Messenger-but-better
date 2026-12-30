@@ -1,20 +1,43 @@
 const olderDirection = "b";
 const preloadDistance = 180;
+const pageSize = 40;
 
 export function createChatHistory(pane, getSource, refresh, node) {
   const loads = new WeakMap();
+  const windows = new WeakMap();
   let scheduled = false;
+
+  // Keep the full SDK timeline available for search, statistics and replies,
+  // but only build bubbles for the portion the reader has reached.
+  function visible(timeline,events,scroll) {
+    let size = windows.get(timeline)?.size || pageSize+1;
+    if (!scroll || scroll.follow && scroll.top > preloadDistance) size = pageSize+1;
+    if (scroll?.id) {
+      const anchor = events.findIndex(event => event.getId() === scroll.id);
+      if (anchor !== -1) size = Math.max(size,events.length-anchor);
+    }
+    windows.set(timeline,{size,more:events.length > size});
+    return events.slice(-size);
+  }
 
   async function load(source) {
     const {client,timeline} = source;
+    const state = windows.get(timeline);
+    if (state?.more) {
+      state.size += pageSize;
+      refresh();
+      return;
+    }
     const token = timeline.getPaginationToken(olderDirection);
     if (!token || loads.get(timeline) === "loading") return;
+    if (state) state.size = Math.max(state.size,timeline.getEvents().length+pageSize);
     loads.set(timeline,"loading");
     refresh();
     try {
-      await client.paginateEventTimeline(timeline,{backwards:true,limit:40});
+      await client.paginateEventTimeline(timeline,{backwards:true,limit:pageSize});
       if (timeline.getPaginationToken(olderDirection) === token) loads.set(timeline,"error");
-      else loads.delete(timeline);
+      // Don't start another page while the DOM is still showing the old height.
+      else loads.set(timeline,"ready");
     } catch {
       loads.set(timeline,"error");
     } finally {
@@ -36,6 +59,7 @@ export function createChatHistory(pane, getSource, refresh, node) {
   function appendStatus() {
     const source = getSource();
     const state = source && loads.get(source.timeline);
+    if (state === "ready") loads.delete(source.timeline);
     if (state === "loading") {
       const indicator = node("p","thread-notice","Älterer Verlauf wird geladen …");
       indicator.setAttribute("role","status");
@@ -52,7 +76,7 @@ export function createChatHistory(pane, getSource, refresh, node) {
     if (timeline && loads.get(timeline) === "error") loads.delete(timeline);
     schedule();
   }
-  return {appendStatus,schedule,resume};
+  return {appendStatus,schedule,resume,visible};
 }
 
 export function captureChatScroll(pane) {

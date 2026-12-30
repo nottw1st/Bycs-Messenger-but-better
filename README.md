@@ -34,6 +34,14 @@ Der Client aktualisiert vor der Anfrage die öffentlichen Schlüssel des Kontos.
 
 Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske wurden geprüft. Der Test der Rückkehr aus dem Login, des Gerätevergleichs und einer verschlüsselten Nachricht zwischen zwei Geräten steht aus.
 
+## Start und lokaler Verlauf
+
+Der erste Abgleich fragt pro Chat ein aktuelles Ereignis für die Vorschau an. Öffnest du einen Chat, lädt der Client den Verlauf in Abschnitten von bis zu 40 Ereignissen. Beim Scrollen nach oben zeigt er zuerst schon geladene Abschnitte an. Falls der Start länger als 15 Sekunden dauert, erscheint **Erneut verbinden**.
+
+Mit **Auf diesem persönlichen Gerät angemeldet bleiben** speichert der Matrix-Client den letzten Abgleich einschließlich Raumdaten in IndexedDB. Der zusätzliche Verlaufsspeicher hält ältere Abschnitte des Hauptchats im Matrix-Format vor. Verschlüsselte Texte bleiben dabei verschlüsselt. Metadaten wie Raum- und Absender-IDs können lokal lesbar sein. Nutze diese Option nur auf deinem eigenen Gerät.
+
+Die Daten sind nach Konto, Gerät und Webadresse getrennt. Zum Öffnen braucht der Client weiterhin eine Verbindung zu ByCS und ein verifiziertes Gerät. Bei einer Löschung, einer Lücke im Verlauf oder geänderten Abrufpositionen kann er Abschnitte erneut vom Server anfordern. **Abmelden** entfernt den lokalen Verlaufsspeicher. Wenn der Browser gespeicherte Daten löscht oder den Speicher begrenzt, lädt der Client wieder vom Server.
+
 ## Eigene Chats erstellen
 
 Wähle nach der Geräteverifizierung **Chats → Neuer Chat**. Die Vorschläge stammen aus deinen sichtbaren Chats. Ab zwei Zeichen geht deine Suche auch an das ByCS-Verzeichnis. Prüfe bei gleichen Namen die Messenger-ID. Durch Antippen kannst du Personen hinzufügen und wieder entfernen.
