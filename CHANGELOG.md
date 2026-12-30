@@ -2,7 +2,15 @@
 
 ### GitHub-Releases · 30. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.17) bündelt v1.1.4 bis v1.1.17. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.18) bündelt v1.1.4 bis v1.1.18. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+
+## 1.1.18 · Automatischer Gerätespeicher · 30. Dezember 2026
+
+### Verlauf auf persönlichen Geräten
+
+- **Automatisch aktiv** – Mit „Auf diesem persönlichen Gerät angemeldet bleiben“ speichert der Client geladene Texte, Reaktionszahlen und Profilbilder verschlüsselt. Bereits gespeicherte Texte können auch nach einer Löschung sichtbar bleiben.
+- **Ausschalten** – Unter „Einstellungen → Sicherheit → Verlauf auf diesem Gerät behalten“ kannst du die Kopien löschen und die Speicherung abschalten. Deine Wahl bleibt bei einem Neustart erhalten.
+- **Ohne dauerhafte Anmeldung** – Der zusätzliche Speicher bleibt aus. Texte aus dem Passwortchat werden weiterhin nicht archiviert.
 
 ## 1.1.17 · Verschlüsselter Gerätespeicher · 30. Dezember 2026
 

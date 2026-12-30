@@ -44,23 +44,39 @@ export function createLocalArchive(scope,client,report) {
     if (!globalThis.crypto?.subtle || !globalThis.indexedDB) return;
     db = await open(name);
     const stored = await transaction(db,"readonly",store => store.get("key"));
-    if (!closed && stored) key = stored;
+    // A missing entry is the default for remembered sessions, including
+    // existing 1.1.17 databases. Explicitly disabled sessions store false.
+    if (closed || change) return;
+    if (stored === undefined) await activate(change);
+    else if (stored !== false) key = stored;
   })().catch(() => { db?.close(); db = null; });
 
   function enabled() { return Boolean(!closed && key); }
+  async function activate(token) {
+    const next = await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    if (closed || token !== change) return;
+    // On first use, never replace a key another tab has just installed.
+    await transaction(db,"readwrite",store => token === 0 ? store.add(next,"key") : store.put(next,"key"));
+    if (!closed && token === change) key = next;
+  }
   async function setEnabled(value) {
     const token = ++change;
     await ready;
     if (!db || closed || token !== change) throw new Error("Storage unavailable");
     if (value) {
-      if (key) return;
-      const next = await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-      if (closed || token !== change) return;
-      await transaction(db,"readwrite",store => store.add(next,"key"));
-      if (!closed && token === change) key = next;
+      if (!key) await activate(token);
     } else {
+      const previous = key;
       key = undefined;
-      await transaction(db,"readwrite",store => store.clear());
+      try {
+        await transaction(db,"readwrite",store => {
+          store.clear();
+          return store.put(false,"key");
+        });
+      } catch (error) {
+        if (!closed && token === change) key = previous;
+        throw error;
+      }
     }
   }
   function save(id,identity,data) {

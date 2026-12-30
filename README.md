@@ -38,11 +38,11 @@ Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske
 
 Der erste Abgleich fragt pro Chat ein aktuelles Ereignis für die Vorschau an. Öffnest du einen Chat, lädt der Client den Verlauf in Abschnitten von bis zu 40 Ereignissen. Beim Scrollen nach oben zeigt er zuerst schon geladene Abschnitte an. Falls der Start länger als 15 Sekunden dauert, erscheint **Erneut verbinden**.
 
-**Gelöschte Nachrichten** bleiben mit dem Hinweis „Nachricht gelöscht“ sichtbar, wenn der Tab den Text vor der Löschung entschlüsselt hat. Das gilt auch für deine Nachrichten auf Geräten anderer Nutzer dieses Clients. Standardmäßig endet diese Anzeige beim Neuladen. Spoiler bleiben verdeckt und geschützte Texte verschwinden beim Sperren des Passwortchats.
+**Gelöschte Nachrichten** bleiben mit dem Hinweis „Nachricht gelöscht“ sichtbar, wenn der Tab den Text vor der Löschung entschlüsselt hat. Das gilt auch für deine Nachrichten auf Geräten anderer Nutzer dieses Clients. Ohne Gerätespeicher endet diese Anzeige beim Neuladen. Spoiler bleiben verdeckt und geschützte Texte verschwinden beim Sperren des Passwortchats.
 
 ### Verlauf auf diesem Gerät behalten
 
-Wähle beim Anmelden **Auf diesem persönlichen Gerät angemeldet bleiben**. Schalte danach unter **Einstellungen → Sicherheit → Verlauf auf diesem Gerät behalten** den zusätzlichen Speicher ein. Er ist standardmäßig aus.
+Mit **Auf diesem persönlichen Gerät angemeldet bleiben** startet der zusätzliche Speicher automatisch, auch bei bereits gespeicherten Anmeldungen. Ohne diese Option bleibt er aus. Unter **Einstellungen → Sicherheit → Verlauf auf diesem Gerät behalten** kannst du ihn ausschalten. Diese Wahl bleibt für die gespeicherte Sitzung auch nach einem Neustart erhalten.
 
 Der Client speichert den letzten lesbaren Text geladener Nachrichten aus verschlüsselten Chats, Zeitstempel, bekannte Reaktionszahlen und abgerufene Profilbilder. Er lädt dafür keine zusätzlichen Chats herunter. Nach einem Neustart kann er einen gespeicherten Text wieder anzeigen, wenn ByCS die zugehörige gelöschte Nachricht im Verlauf liefert. Ohne zuvor gespeicherten Text bleibt nur der Hinweis. Der Passwortchat ist ausgenommen.
 

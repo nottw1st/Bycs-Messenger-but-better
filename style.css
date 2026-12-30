@@ -305,6 +305,7 @@ html[data-palette] .brand .logo { background:none;box-shadow:none }
 .connection-card button { margin-top:16px }
 .remember-login { display:flex; align-items:start; gap:8px; margin:0 0 14px; font-size:14px }
 .remember-login input { width:auto; flex:none; margin:4px 0 0 }
+#login-prompt #remember-info { margin:-6px 0 14px; font-size:13px; line-height:1.4 }
 .row[data-vip=violet] { --vip:#7241ae;--vip-dark:#d5b3ff }
 .row[data-vip=blue] { --vip:#225eb3;--vip-dark:#9ecaff }
 .row[data-vip=pink] { --vip:#a02f69;--vip-dark:#ffaaca }
