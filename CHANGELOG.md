@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.9 · Auswahl in deiner Farbe · 30. Dezember 2026
+
+### Passende Farben für Schaltflächen
+
+- **Rosé und Ozean** – Aktive Chats, Filter und ausgewählte Buttons übernehmen die Farbe deines Farbschemas. Auch der Rahmen beim Navigieren mit der Tastatur passt sich an.
+- **Eigene Nachrichtenfarbe** – Bei „Wie das Gerät“, „Tageslicht“ und „Mitternacht“ bestimmt die Nachrichtenfarbe die Auswahl. Im Dunkelmodus ist der Farbton heller, damit er gut lesbar bleibt.
+- **Direkt sichtbar** – Ändere die Farbe unter „Einstellungen → Darstellung“. Die Auswahl aktualisiert sich sofort, auch wenn du die Glaslinse auf „Ruhig“ gestellt hast.
+
 ## 1.1.8 · Spoiler und Eingabetaste · 30. Dezember 2026
 
 ### Schreiben mit dem iPad
