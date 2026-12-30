@@ -16,6 +16,7 @@ import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 import { createClient, ClientEvent, EventStatus, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
+import { requestDeviceConfirmation, verificationHint } from "./device-verification.mjs";
 
 const server = "https://matrix.messenger.bycs.de";
 const sasMethod = "m.sas.v1";
@@ -648,13 +649,26 @@ async function checkDevice() {
     $("connection-prompt").hidden = true;
     status("Verbunden");
     showUpdates();
-  } else {
-    showConnection("Zugriff bestätigen","Bestätige dieses Gerät mit einer verifizierten ByCS-Sitzung.",true);
+  } else if ($("connection-prompt").hidden || $("verify").hidden) {
+    showConnection("Zugriff bestätigen","Öffne zuerst den offiziellen ByCS-Messenger mit demselben Konto in einer bereits verifizierten Sitzung. Lass sie während der Bestätigung geöffnet.",true);
   }
   render();
 }
 action($("verify"), async () => {
-  const request = await client.getCrypto().requestOwnUserVerification();
+  status("Geräte und Schlüssel werden geprüft …");
+  let request;
+  try {
+    request = await requestDeviceConfirmation(client);
+    if (request) await compareDevices(request);
+    await checkDevice();
+    if (!trusted) status("Bestätigung ausstehend. Schließe die Verifizierung auf dem anderen Gerät ab.");
+  } catch (error) {
+    if (!trusted && !$("verify").hidden && !$("connection-prompt").hidden) {
+      status(verificationHint(error,request?.cancellationCode,Boolean(request)));
+    }
+  }
+});
+async function compareDevices(request) {
   const dialog = $("compare");
   const qr = $("verification-qr");
   const note = $("verification-note");
@@ -765,8 +779,7 @@ action($("verify"), async () => {
     qr.getContext("2d")?.clearRect(0,0,qr.width,qr.height);
     if (request.pending) request.cancel().catch(() => {});
   });
-  await checkDevice();
-});
+}
 async function start() {
   let auth = readSession(sessionStorage.getItem(sessionKey)) || readRememberedSession();
   const remember = sessionStorage.getItem(rememberChoiceKey) !== "false";

@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.11 · Gerätebestätigung beim Anmelden · 30. Dezember 2026
+
+### Mit einem anderen Gerät anmelden
+
+- **Schlüssel aktualisieren** – Vor der Verifizierungsanfrage lädt der Client die aktuellen Schlüssel deines Kontos. So kannst du die Bestätigung auch starten, wenn die Schlüssel beim ersten Laden noch fehlten.
+- **Zweite Sitzung prüfen** – Der Client weist dich darauf hin, wenn er nur dieses Gerät und gegebenenfalls ein Sicherungsgerät findet. Öffne den offiziellen ByCS-Messenger mit demselben Konto und lass die verifizierte Sitzung geöffnet.
+- **Verständliche Hinweise** – Bei fehlenden Schlüsseln, Verbindungsproblemen, abgelaufenen Anfragen oder einem Abbruch siehst du, wie du weiterkommst. Die Chats bleiben bis zur erfolgreichen Gerätebestätigung gesperrt.
+
 ## 1.1.10 · Geschützte Nachrichten im Verlauf · 30. Dezember 2026
 
 ### Ein gemeinsamer Verlauf

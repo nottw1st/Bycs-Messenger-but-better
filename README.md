@@ -28,7 +28,9 @@ Der Live-Client startet den angebotenen Matrix-SSO-Flow. Nach der Rückkehr zur 
 
 Localhost und GitHub Pages haben getrennte Browserspeicher. Beim ersten Anmelden unter der veröffentlichten Adresse ist daher eine eigene Geräteverifizierung erforderlich.
 
-Zur Gerätebestätigung mit einem bereits verifizierten Gerät die Zeichenfolge vergleichen. Der Client zeigt beigetretene Chats nach der Verifizierung an. Räume mit gesetzter Raum-PIN bleiben ausgeblendet. Das Senden ist auf verschlüsselte Räume mit Schreibberechtigung beschränkt.
+Zur Gerätebestätigung den offiziellen ByCS-Messenger mit demselben Konto in einer bereits verifizierten Sitzung öffnen. Falls noch keine solche Sitzung besteht, zuerst die [Einrichtung im offiziellen Messenger](https://www.bycs.de/hilfe-und-tutorials/messenger/leitfaden-fuer-die-erstanmeldung-im-messenger-fuer-lernende/index.html) abschließen. Diese Sitzung geöffnet lassen und im Webclient **Mit anderem Gerät verifizieren** wählen. Dann die eigene Anfrage im offiziellen Messenger annehmen und den [QR-Code scannen oder die Emojis vergleichen](https://www.bycs.de/hilfe-und-tutorials/messenger/quersignierung-einrichten/index.html). Nur übereinstimmende Angaben bestätigen.
+
+Der Client aktualisiert vor der Anfrage die öffentlichen Schlüssel des Kontos. Die Chatliste öffnet sich erst nach bestätigter Quersignierung des eigenen Geräts. Räume mit gesetzter Raum-PIN bleiben ausgeblendet. Das Senden ist auf verschlüsselte Räume mit Schreibberechtigung beschränkt.
 
 Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske wurden geprüft. Der Test der Rückkehr aus dem Login, des Gerätevergleichs und einer verschlüsselten Nachricht zwischen zwei Geräten steht aus.
 
