@@ -178,6 +178,9 @@ footer :is(a,button),dialog button,#send,#back { transition:box-shadow .14s ease
 #settings nav button[aria-current=true] { background:var(--picked,#daeee4); color:inherit }
 #settings-pane { overflow:auto; padding:12px clamp(14px,3vw,30px) 25px; min-width:0 }
 #settings-pane h3 { margin:.5em 0; font-size:23px }
+.client-benefits { padding-inline-start:1.2em; line-height:1.4; font-size:var(--copy-size,16px) }
+.client-benefits li + li { margin-top:.65em }
+.client-benefits li::marker { color:var(--control-focus) }
 #settings-pane label { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #87998d33; flex-wrap:wrap }
 #settings-pane section,#settings-pane fieldset { margin:12px 0; padding:12px; border:1px solid #87998d55; border-radius:12px }
 #settings-pane select,#settings-pane input:not([type=checkbox]) { font:inherit; width:auto; max-width:100%; min-height:42px; border:1px solid #87998d88; border-radius:10px; padding:6px 9px; color:inherit; background:var(--settings-bg,#fff) }

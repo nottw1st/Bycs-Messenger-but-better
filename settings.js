@@ -1,6 +1,6 @@
 (() => {
   const key = "bycs.settings.v1";
-  const categories = ["Darstellung","Bedienung","Seitenleiste","Persönliche VIPs","Konto","Verfügbarkeit","Mitteilungen","Sitzungen","Sicherheit","Anrufe","Hilfe"];
+  const categories = ["Darstellung","Bedienung","Vorteile","Seitenleiste","Persönliche VIPs","Konto","Verfügbarkeit","Mitteilungen","Sitzungen","Sicherheit","Anrufe","Hilfe"];
   const options = {
     theme:["Farbschema", {system:"Wie das Gerät",light:"Tageslicht",dark:"Mitternacht",ocean:"Ozean",rose:"Rosé"}],
     chatcolor:["Nachrichtenfarben", {blue:"Blau",teal:"Türkis",violet:"Violett",rose:"Rosé",amber:"Bernstein",neutral:"Neutral"}],
@@ -146,6 +146,18 @@
       section.append(...ids.map(preference));
       if (category === "Bedienung") section.append(element("p","Privat synchronisiert den Lesestand nur für dich. Bei „Aus“ sendet dieser Client keinen Lesestand. Zähler können dann ungelesen bleiben."));
       if (category === "Bedienung") section.append(element("p","Enter sendet mit der externen Tastatur. Shift + Enter fügt eine neue Zeile ein. Strg/⌘ + Enter sendet auch bei der Einstellung „Zeilenumbruch“. Strg/⌘ + K öffnet die Chatsuche."));
+    } else if (category === "Vorteile") {
+      const list = element("ul","");
+      list.className = "client-benefits";
+      for (const benefit of [
+        "Chats per Ziehen sortieren",
+        "Eigene Tippanzeige ausschalten",
+        "Lesebestätigungen im Chat ändern",
+        "Mit 180 Extra-Emojis reagieren",
+        "Texte mit Passwort schützen",
+        "Gespeicherte Texte auch nach dem Löschen lesen"
+      ]) list.append(element("li",benefit));
+      section.append(list);
     } else if (category === "Anrufe") {
       section.append(element("p","Anrufe laufen im offiziellen Messenger. Dort lassen sich Mikrofon, Kamera und Audiogeräte für Anrufe verwalten."));
     } else if (category === "Hilfe") {
