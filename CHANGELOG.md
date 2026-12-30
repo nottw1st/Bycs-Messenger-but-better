@@ -2,7 +2,7 @@
 
 ### GitHub-Releases · 30. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, geschützte Nachrichten und Anmeldung](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.11) bündelt v1.1.4 bis v1.1.11. Die einzelnen Versionshinweise und alle Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.13) bündelt v1.1.4 bis v1.1.13. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
 
 ## 1.1.13 · Geschützt im Chat schreiben · 30. Dezember 2026
 
@@ -11,6 +11,10 @@
 - **Entsperren** – Öffne das Schloss, gib das gemeinsame Passwort ein und schließe das Fenster mit ×. Passende Nachrichten erscheinen automatisch im Verlauf.
 - **Kurz tippen** – Leuchtet das Schloss blau, sendest du direkt in der Chatleiste mit Passwort. Tippe erneut, um wieder an alle zu schreiben. Beide Entwürfe bleiben getrennt.
 - **Gedrückt halten** – Öffne den Passwortchat erneut oder wechsle dort das Passwort. „Sperren“ blendet geschützte Nachrichten aus und löscht den geschützten Entwurf.
+
+### Ebenfalls im Sammelrelease
+
+- **Schneller zur Chatliste** – Seit v1.1.12 lädt der Client längere Verläufe erst beim Öffnen eines Chats. Wenn du auf deinem persönlichen Gerät angemeldet bleibst, kann er bereits geladene, verschlüsselte Abschnitte wiederverwenden.
 
 ## 1.1.12 · Schneller zur Chatliste · 30. Dezember 2026
 
