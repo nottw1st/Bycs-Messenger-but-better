@@ -11,7 +11,7 @@
     wallpaper:["Chathintergrund", {pattern:"Muster",plain:"Einfarbig"}],
     glass:["Glaslinse", {on:"Mit Federphysik",off:"Ruhig"}],
     preview:["Textvorschau in der Chatliste", {on:"Anzeigen",off:"Ausblenden"}],
-    enter:["Eingabetaste", {newline:"Zeilenumbruch",send:"Nachricht senden"}],
+    enter:["Eingabetaste", {keyboard:"Externe Tastatur sendet",send:"Immer senden",linebreak:"Zeilenumbruch"}],
     receipt:["Lesebestätigungen senden", {public:"Für andere sichtbar",private:"Privater Lesestatus",off:"Aus"}],
     typing:["Eigene Tippanzeige", {on:"An",off:"Aus"}],
     badge:["Zähler am App-Symbol", {on:"Anzeigen",off:"Ausblenden"}]
@@ -94,7 +94,7 @@
       const ids = category === "Darstellung" ? ["theme","chatcolor","size","layout","density","wallpaper","glass"] : category === "Seitenleiste" ? ["preview","chats"] : ["enter","receipt","typing","badge"];
       section.append(...ids.map(preference));
       if (category === "Bedienung") section.append(element("p","Privat synchronisiert den Lesestand nur für dich. Bei „Aus“ sendet dieser Client keinen Lesestand. Zähler können dann ungelesen bleiben."));
-      if (category === "Bedienung") section.append(element("p","Shift + Enter fügt einen Zeilenumbruch ein. Strg/⌘ + K öffnet die Chatsuche. Escape schließt die Einstellungen."));
+      if (category === "Bedienung") section.append(element("p","Enter sendet mit der externen Tastatur. Shift + Enter fügt eine neue Zeile ein. Strg/⌘ + Enter sendet auch bei der Einstellung „Zeilenumbruch“. Strg/⌘ + K öffnet die Chatsuche."));
     } else if (category === "Anrufe") {
       section.append(element("p","Anrufe laufen im offiziellen Messenger. Dort lassen sich Mikrofon, Kamera und Audiogeräte für Anrufe verwalten."));
     } else if (category === "Hilfe") {
@@ -134,12 +134,6 @@
     }
   });
   dialog.onclose = () => { pane.replaceChildren(); window.dispatchEvent(new Event("bycs-preferences")); };
-  document.getElementById("draft").addEventListener("keydown",event => {
-    if (prefs.enter === "send" && event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
-      event.preventDefault();
-      if (!document.getElementById("send").disabled) event.target.form.requestSubmit();
-    }
-  });
 })();
 
 // Keep gestures on the list because sync replaces individual room buttons.

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "matrix-js-sdk";
-import { messageContent, mentionCandidates, mentionQuery, mentionsUser } from "./rich-messages.mjs";
+import { messageContent, mentionCandidates, mentionQuery, mentionsUser, spoilerKey, spoilerPreview } from "./rich-messages.mjs";
 
 const self = "@me:messenger.bycs.de";
 const anna = "@anna.a:messenger.bycs.de";
@@ -49,11 +49,20 @@ test("A reply pings its sender once, never IDs inside the quoted text",() => {
   assert.deepEqual(messageContent("Hi "+other,room,self,reply)["m.mentions"].user_ids,[other,anna]);
 });
 
-test("Spoiler content stays out of the plain-text preview, with markup escaped",() => {
+test("Only the custom spoiler field contains the original, including line breaks and markup",() => {
   const content = messageContent("A ||Lösung\n<test>|| B ||Geheim||",room,self);
   assert.equal(content.body,"A [Spoiler] B [Spoiler]");
-  assert.equal(content.formatted_body,'A <span data-mx-spoiler="Glitch">Lösung<br>&lt;test&gt;</span> B <span data-mx-spoiler="Glitch">Geheim</span>');
+  assert.equal(content.formatted_body,'A <span data-mx-spoiler="Glitch">[Spoiler]</span> B <span data-mx-spoiler="Glitch">[Spoiler]</span>');
+  assert.deepEqual(content[spoilerKey],["Lösung\n<test>","Geheim"]);
+  assert.equal(spoilerPreview("A ||Lösung\n<test>|| B ||Geheim||"),content.body);
   assert.equal(messageContent("A || offen",room,self).body,"A || offen");
+});
+
+test("Spoiler IDs stay out of pings and links, including on replies",() => {
+  const content = messageContent("||"+anna+"|| "+other,room,self,{id:"$ref",sender:self,quote:"Frage"});
+  assert.deepEqual(content[spoilerKey],[anna]);
+  assert.deepEqual(content["m.mentions"].user_ids,[other]);
+  assert.ok(!content.formatted_body.includes(anna) && !content.body.includes(anna));
 });
 
 test("A user who left after scheduling is no longer pinged",() => {
@@ -78,4 +87,6 @@ test("Matrix SDK adds thread metadata and preserves the reply target and explici
   assert.equal(sent["m.relates_to"]["m.in_reply_to"].event_id,reply.id);
   assert.equal(sent["m.relates_to"].is_falling_back,false);
   assert.ok(sent.formatted_body.includes("data-mx-spoiler"));
+  assert.deepEqual(sent[spoilerKey],["Morgen"]);
+  assert.ok(!sent.formatted_body.includes("Morgen"));
 });

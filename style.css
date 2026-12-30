@@ -506,6 +506,15 @@ body > .typing-toast[data-position=bottom] { top:auto; bottom:max(18px,env(safe-
 #chat-stats:not([hidden]) { margin-inline-start:auto }
 #chat-stats:not([hidden]) ~ #open-threads { margin-inline-start:0 }
 #second-spoiler { font-size:13px; padding:5px 12px; min-height:36px; margin-top:5px }
+.spoiler-field { position:relative; flex:1; min-width:0 }
+.spoiler-field textarea { display:block }
+.spoiler-field > span { display:none }
+.spoiler-field.previewing textarea { opacity:0 }
+.spoiler-field.previewing > span {
+  display:block; position:absolute; inset:0; pointer-events:none; padding:10px 8px; overflow:hidden;
+  white-space:pre-wrap; overflow-wrap:anywhere; color:var(--control-focus); font-weight:550; line-height:1.35;
+  border-radius:14px; background:var(--control-glass)
+}
 .mention-picker:not([hidden]) {
   position:absolute; z-index:8; bottom:calc(100% + 8px); left:0; width:min(420px,100%); max-height:min(310px,36dvh);
   overflow:auto; overscroll-behavior:contain; padding:5px; background:var(--settings-bg,#fafcff);

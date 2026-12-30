@@ -1,6 +1,7 @@
 import { EventStatus } from "matrix-js-sdk";
 import { createPasswordSession, generatePhrase, passwordEvent } from "./password-messages.mjs";
 import { memberName } from "./message-content.js";
+import { installSendKey } from "./send-key.mjs";
 
 const $ = name => document.getElementById("password-"+name);
 const batch = 20;
@@ -241,6 +242,7 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
   $("start").onclick = () => unlock(true);
   $("older").onclick = () => load(current,true);
   $("send").onclick = send;
+  installSendKey(draft,send);
   draft.oninput = () => {
     if ($("status").textContent === "Gesendet") $("status").textContent = "";
     updateSend(current);
@@ -249,7 +251,6 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
     event.stopPropagation();
     if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
     if (event.target === phrase) { event.preventDefault(); unlock(false); }
-    if (event.target === draft && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send(); }
   };
   $("close").onclick = close;
   dialog.oncancel = event => { event.preventDefault(); close(); };

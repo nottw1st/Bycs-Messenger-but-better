@@ -1,5 +1,6 @@
 import { createOutbox, sendPair } from "./outbox.mjs";
 import { attachComposer } from "./mention-picker.js";
+import { spoilerPreview } from "./rich-messages.mjs";
 
 const $ = id => document.getElementById(id);
 const formatTime = time => new Date(time).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"});
@@ -53,7 +54,7 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
       const cancel = document.createElement("button");
       title.textContent = job.message.name + (job.message.root ? " · Thread" : "");
       info.textContent = formatTime(job.time) + " · " + {waiting:"Geplant",sending:"Sendet …",failed:"Fehlgeschlagen – vor erneutem Senden Chat prüfen"}[job.state];
-      preview.textContent = job.message.text;
+      preview.textContent = spoilerPreview(job.message.text);
       cancel.textContent = job.state === "failed" ? "Entfernen" : "Planung abbrechen";
       cancel.disabled = job.state === "sending";
       cancel.onclick = () => {
@@ -89,7 +90,7 @@ export function installDelivery({getClient,writableRoom,sendMessage,getMessage,c
     status.textContent = "";
     if (first) {
       $("first-chat").textContent = first.name + (first.root ? " · Thread" : "") + (first.reply ? " · Antwort" : "");
-      $("first-message").textContent = first.text;
+      $("first-message").textContent = spoilerPreview(first.text);
       const client = getClient();
       const hidden = window.getHiddenChats(client.getUserId());
       const rooms = client.getRooms().filter(room => room.roomId !== first.roomId && writableRoom(room) && !hidden.has(room.roomId));

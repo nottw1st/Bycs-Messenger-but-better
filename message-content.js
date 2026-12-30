@@ -1,3 +1,5 @@
+import { spoilerKey } from "./rich-messages.mjs";
+
 // Matrix IDs are matched in the plain-text body and replaced with safe text nodes.
 const userIdPattern = /(^|[^\p{L}\p{N}._%+@-])(@[^\s@:<>"'()[\]{},!?;]+:(?:\[[a-f\d:]+\]|[a-z\d](?:[a-z\d.-]*[a-z\d])?)(?::\d+)?)/giu;
 const partsCache = new WeakMap();
@@ -6,14 +8,15 @@ const revealed = new WeakMap();
 // Only extract plain text, Matrix user links and spoilers from inert markup.
 // No received nodes, URLs, attributes or styles enter the live document.
 function messageParts(event) {
-  const {format,formatted_body:html} = event.getContent();
+  const {format,formatted_body:html,[spoilerKey]:hidden} = event.getContent();
   if (format !== "org.matrix.custom.html" || typeof html !== "string" ||
       !/data-mx-spoiler|matrix\.to\/#\/|matrix:u\//i.test(html)) return null;
   const cached = partsCache.get(event);
-  if (cached?.html === html) return cached.parts;
+  if (cached?.html === html && cached.hidden === hidden) return cached.parts;
   const template = document.createElement("template");
   template.innerHTML = html;
   const parts = [];
+  let spoilerIndex = 0;
   function read(parent,depth) {
     if (depth > 32) return;
     for (const child of parent.childNodes) {
@@ -28,7 +31,9 @@ function messageParts(event) {
       if (tag === "span" && child.hasAttribute("data-mx-spoiler")) {
         const copy = child.cloneNode(true);
         for (const line of copy.querySelectorAll("br")) line.replaceWith("\n");
-        parts.push({spoiler:true,text:copy.textContent});
+        const fallback = copy.textContent;
+        const value = Array.isArray(hidden) ? hidden[spoilerIndex++] : null;
+        parts.push({spoiler:true,text:fallback === "[Spoiler]" && typeof value === "string" ? value : fallback});
         continue;
       }
       if (tag === "a" && !child.querySelector("span[data-mx-spoiler]")) {
@@ -50,7 +55,7 @@ function messageParts(event) {
   }
   read(template.content,0);
   const result = parts.some(part => part.id || part.spoiler) ? parts : null;
-  partsCache.set(event,{html,parts:result});
+  partsCache.set(event,{html,hidden,parts:result});
   revealed.delete(event);
   return result;
 }

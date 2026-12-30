@@ -57,11 +57,15 @@ Halte einen Chat kurz gedrückt, bis er sich anhebt. Ziehe ihn an die gewünscht
 
 Die manuelle Reihenfolge gilt für dein Konto in diesem Browser. Neue Chats erscheinen oben. Halte einen Chat und lasse ihn ohne Ziehen los oder öffne das Menü per Rechtsklick. Mit **Nach letzter Aktivität sortieren** stellst du die automatische Reihenfolge wieder her.
 
+## Eingabetaste
+
+Enter sendet mit der externen Tastatur im normalen Chat und im Passwortchat. Shift + Enter fügt einen Zeilenumbruch ein. Bei geöffneter Erwähnungsliste übernimmt Enter zuerst die gewählte Person. Unter **Einstellungen → Bedienung → Eingabetaste** kannst du „Zeilenumbruch“ auswählen. Strg/⌘ + Enter sendet dann weiterhin. „Immer senden“ reagiert zusätzlich auf Zeilenumbrüche der Bildschirmtastatur.
+
 ## Erwähnungen, Spoiler und Reaktionen
 
 - **Erwähnen** – Tippe `@` und einen Teil des Namens oder der Messenger-ID. Tippe auf die richtige Person oder wähle sie mit den Pfeiltasten und Enter oder Tab aus. Escape schließt die Liste. Im Entwurf steht die vollständige ID. Der Client erzeugt beim Senden einen Matrix-Link und trägt die Person in `m.mentions.user_ids` ein. Entfernst du die ID aus dem Entwurf, entfällt dieser Ping. Bei einer Antwort wird zusätzlich der ursprüngliche Absender erwähnt, sofern er noch Mitglied ist. Die Empfänger entscheiden über ihre Benachrichtigungen.
 - **Eigene Erwähnungen** – Eine blaue Markierung hebt Nachrichten mit deiner ID in den Matrix-Erwähnungen hervor. In der Chatliste zeigt ein @ hervorgehobene ungelesene Nachrichten an.
-- **Glitch-Spoiler** – Markiere Text und tippe auf das durchgestrichene Auge. Ohne Auswahl wird die ganze Nachricht markiert. Du kannst auch `||Text||` schreiben. Tippe auf den verdeckten Text, um ihn zu lesen oder wieder zu verbergen. Der Client nutzt das Matrix-Spoilerformat. Das ist ein visueller Effekt. Andere Apps können Spoiler anders darstellen oder nur den Platzhalter anzeigen.
+- **Spoiler** – Markiere Text und tippe auf das durchgestrichene Auge. Ohne Auswahl wird der ganze Entwurf verdeckt. Tippe nochmals auf das Auge zum Rückgängigmachen oder in das Feld zum Bearbeiten. Du kannst auch `||Text||` schreiben. In der gesendeten Nachricht deckt ein Tipp den Spoiler auf und ein weiterer verdeckt ihn. Andere Apps erhalten im normalen und formatierten Text nur `[Spoiler]`. Der Originaltext steht im Zusatzfeld `io.github.nottw1st.bycs.spoilers` und ist für alle Empfänger über die Nachrichtendaten zugänglich. Erwähnungen im Spoiler lösen keinen Ping aus. Ältere Matrix-Spoiler bleiben lesbar.
 - **Reaktionen** – Öffne an der Nachricht **⋯ → ＋**. Du kannst aus 48 Emojis wählen oder ein anderes Unicode-Emoji eingeben.
 - **Wer hat wie reagiert?** – Tippe auf ein Emoji unter der Nachricht, um die zugehörigen Namen zu sehen. Über **Alle** oder **⋯ → Reaktionen anzeigen** siehst du alle Emojis pro Person. Die Messenger-ID hilft bei gleichen Namen. Die Liste lädt weitere Reaktionen bei Bedarf nach. Erst der separate Button für das ausgewählte Emoji fügt deine Reaktion hinzu oder entfernt sie.
 

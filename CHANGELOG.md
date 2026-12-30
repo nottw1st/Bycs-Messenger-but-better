@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.8 · Spoiler und Eingabetaste · 30. Dezember 2026
+
+### Schreiben mit dem iPad
+
+- **Enter sendet** – Auf einer externen Tastatur sendet Enter jetzt standardmäßig die Nachricht. Shift + Enter beginnt eine neue Zeile. Unter „Einstellungen → Bedienung“ kannst du wieder „Zeilenumbruch“ wählen.
+- **Spoiler im Entwurf** – Markiere Text und tippe auf das durchgestrichene Auge. Ohne Auswahl verdeckst du den ganzen Entwurf. Ein zweiter Tipp macht die Änderung rückgängig.
+- **Antippen zum Aufdecken** – Dieser Client kann neue Spoiler aufdecken und wieder verbergen. Andere Apps sehen im normalen Nachrichtentext nur [Spoiler]. Der Originaltext bleibt in den Nachrichtendaten enthalten. Das schützt keine Geheimnisse.
+
 ## 1.1.7 · Chats verlassen · 29. Dezember 2026
 
 ### Einen Chat verlassen

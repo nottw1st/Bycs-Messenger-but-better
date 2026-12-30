@@ -8,6 +8,7 @@ import "./button-hints.js";
 import { installChatOrder } from "./chat-order.mjs";
 import { installNewChat } from "./new-chat.js";
 import { attachComposer } from "./mention-picker.js";
+import { installSendKey } from "./send-key.mjs";
 import { messageContent, mentionsUser } from "./rich-messages.mjs";
 import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
@@ -293,6 +294,7 @@ const passwordChat = installPasswordChat({
   writableRoom
 });
 const closeMentions = attachComposer($("draft"),() => canWrite() ? active : null,() => client.getUserId(),$("spoiler"));
+installSendKey($("draft"),() => $("send").click());
 function renderTyping() {
   const indicator = $("typing");
   const names = active?.getJoinedMembers()

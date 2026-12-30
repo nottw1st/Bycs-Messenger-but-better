@@ -1,4 +1,5 @@
-import { mentionCandidates, mentionQuery } from "./rich-messages.mjs";
+import { mentionCandidates, mentionQuery, spoilerPreview } from "./rich-messages.mjs";
+import { isEnter } from "./send-key.mjs";
 
 export function attachComposer(field, getRoom, getSelf, spoilerButton) {
   const popup = document.createElement("div");
@@ -97,25 +98,71 @@ export function attachComposer(field, getRoom, getSelf, spoilerButton) {
   });
   field.addEventListener("keydown",event => {
     if (popup.hidden || event.isComposing || event.keyCode === 229) return;
-    if (event.shiftKey || !["ArrowDown","ArrowUp","Enter","Tab","Escape"].includes(event.key)) return;
+    if (event.shiftKey || !isEnter(event) && !["ArrowDown","ArrowUp","Tab","Escape"].includes(event.key)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.key === "Escape") close();
-    else if (["Enter","Tab"].includes(event.key)) choose(selected);
+    else if (isEnter(event) || event.key === "Tab") choose(selected);
     else select((selected+(event.key === "ArrowDown" ? 1 : -1)+people.length)%people.length);
   },true);
+  const wrapper = document.createElement("div");
+  wrapper.className = "spoiler-field";
+  const preview = document.createElement("span");
+  preview.setAttribute("aria-hidden","true");
+  field.before(wrapper);
+  wrapper.append(field,preview);
+  let selection, previous;
+  function edit() {
+    selection = previous = null;
+    preview.textContent = "";
+    wrapper.classList.remove("previewing");
+    spoilerButton.setAttribute("aria-pressed","false");
+  }
+  edit();
+  field.addEventListener("pointerdown",edit);
+  field.addEventListener("input",edit);
+  field.addEventListener("keydown",event => {
+    if (!isEnter(event)) edit();
+  });
+  // Capture before the iPad transfers focus away from the text selection.
+  spoilerButton.addEventListener("pointerdown",() => {
+    selection = [field.selectionStart,field.selectionEnd];
+  });
+  spoilerButton.addEventListener("pointercancel",() => { selection = null; });
   spoilerButton.addEventListener("mousedown",event => event.preventDefault());
-  spoilerButton.onclick = () => {
-    let start = field.selectionStart, end = field.selectionEnd;
-    if (start === end && field.value) { start = 0; end = field.value.length; }
-    const value = field.value.slice(start,end);
-    if (start >= 2 && field.value.slice(start-2,start) === "||" && field.value.slice(end,end+2) === "||") {
-      insert(value,start-2,end+2);
-    } else if (value.startsWith("||") && value.endsWith("||") && value.length >= 4) {
-      insert(value.slice(2,-2),start,end);
-    } else if (insert("||"+value+"||",start,end) && !value) {
-      field.setSelectionRange(start+2,start+2);
+  spoilerButton.onclick = event => {
+    if (field.disabled || field.readOnly) return;
+    if (previous && field.value === previous.masked) {
+      const {original,start,end} = previous;
+      insert(original,0,field.value.length);
+      field.setSelectionRange(start,end);
+      return;
     }
+    let [start,end] = event.detail && selection || [field.selectionStart,field.selectionEnd];
+    selection = null;
+    if (!field.value.trim()) {
+      field.focus();
+      field.setCustomValidity("Schreibe zuerst den Text für den Spoiler.");
+      field.reportValidity();
+      field.setCustomValidity("");
+      return;
+    }
+    if (start === end) { start = 0; end = field.value.length; }
+    const original = field.value;
+    // Merge overlapping spoilers so an inner delimiter cannot expose the suffix.
+    for (const match of original.matchAll(/\|\|[\s\S]+?\|\|/g)) {
+      const right = match.index+match[0].length;
+      if (start < right && end > match.index) {
+        start = Math.min(start,match.index);
+        end = Math.max(end,right);
+      }
+    }
+    const value = original.slice(start,end).replaceAll("||","");
+    if (!value || !insert("||"+value+"||",start,end)) return;
+    previous = {original,start,end,masked:field.value};
+    preview.textContent = spoilerPreview(field.value);
+    wrapper.classList.add("previewing");
+    spoilerButton.setAttribute("aria-pressed","true");
   };
-  return close;
+  return () => { close(); edit(); };
 }
