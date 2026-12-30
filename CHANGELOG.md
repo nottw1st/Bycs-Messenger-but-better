@@ -2,7 +2,15 @@
 
 ### GitHub-Releases · 30. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.15) bündelt v1.1.4 bis v1.1.15. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.16) bündelt v1.1.4 bis v1.1.16. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+
+## 1.1.16 · Gelöschte Nachrichten · 30. Dezember 2026
+
+### Was im Chat bleibt
+
+- **Nachricht gelöscht** – War der Text vor dem Löschen schon in diesem Tab entschlüsselt, bleibt er mit einem Hinweis in der Sprechblase sichtbar.
+- **Nur in diesem Tab** – Nach dem Neuladen oder bei bereits gelöschten Nachrichten siehst du nur den Hinweis. Die Funktion speichert keine dauerhafte Textkopie.
+- **Passwortchat** – Geschützte Texte bleiben nur sichtbar, solange der Passwortchat entsperrt ist.
 
 ## 1.1.15 · Zusätzliche Emoji-Reaktionen · 30. Dezember 2026
 

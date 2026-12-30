@@ -38,6 +38,8 @@ Der Produktionsbuild und die Weiterleitung bis zur offiziellen ByCS-Anmeldemaske
 
 Der erste Abgleich fragt pro Chat ein aktuelles Ereignis für die Vorschau an. Öffnest du einen Chat, lädt der Client den Verlauf in Abschnitten von bis zu 40 Ereignissen. Beim Scrollen nach oben zeigt er zuerst schon geladene Abschnitte an. Falls der Start länger als 15 Sekunden dauert, erscheint **Erneut verbinden**.
 
+**Gelöschte Nachrichten** bleiben mit dem Hinweis „Nachricht gelöscht“ sichtbar, wenn der Tab den Text vor der Löschung entschlüsselt hat. Das gilt auch für deine Nachrichten auf den Geräten anderer Nutzer dieses Clients. Spoiler bleiben verdeckt. Die Kopie bleibt nur im Arbeitsspeicher, solange die Nachricht geladen ist. Beim Neuladen, Abmelden oder Austritt aus dem Chat geht sie verloren. Geschützte Texte verschwinden bereits beim Sperren des Passwortchats. War eine Nachricht beim Laden schon gelöscht, erscheint nur der Hinweis.
+
 Mit **Auf diesem persönlichen Gerät angemeldet bleiben** speichert der Matrix-Client den letzten Abgleich einschließlich Raumdaten in IndexedDB. Der zusätzliche Verlaufsspeicher hält ältere Abschnitte des Hauptchats im Matrix-Format vor. Verschlüsselte Texte bleiben dabei verschlüsselt. Metadaten wie Raum- und Absender-IDs können lokal lesbar sein. Nutze diese Option nur auf deinem eigenen Gerät.
 
 Die Daten sind nach Konto, Gerät und Webadresse getrennt. Zum Öffnen braucht der Client weiterhin eine Verbindung zu ByCS und ein verifiziertes Gerät. Bei einer Löschung, einer Lücke im Verlauf oder geänderten Abrufpositionen kann er Abschnitte erneut vom Server anfordern. **Abmelden** entfernt den lokalen Verlaufsspeicher. Wenn der Browser gespeicherte Daten löscht oder den Speicher begrenzt, lädt der Client wieder vom Server.

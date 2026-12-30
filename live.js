@@ -14,6 +14,7 @@ import { createMessageRecovery } from "./message-recovery.js";
 import { createMessageActions } from "./message-actions.js";
 import { captureChatScroll, createChatHistory, restoreChatScroll } from "./chat-history.js";
 import { installHistoryCache } from "./history-cache.mjs";
+import { createDeletedMessages } from "./deleted-messages.mjs";
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 import { createClient, ClientEvent, EventStatus, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
@@ -59,6 +60,8 @@ let releaseDeviceLock;
 const drafts = new Map();
 const replies = new Map();
 const threadDirectory = new Map();
+const deletedMessages = createDeletedMessages(room => trusted && visibleRoom(room),
+  (event,room) => plainDisplayText(messageText(event),room));
 // The HTTP acknowledgement can precede the membership change in /sync.
 const leftBeforeSync = new WeakSet();
 const callback = new URL(location.pathname, location.origin);
@@ -122,6 +125,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  deletedMessages.clear();
   clearTimeout(startupTimer);
   liveReady = false;
   passwordChat.close();
@@ -158,6 +162,7 @@ action($("logout"), async () => {
   typingAlerts.clear();
   delivery.clear();
   await client.logout(true);
+  deletedMessages.clear();
   liveReady = trusted = false;
   clearTimeout(startupTimer);
   forgetSession();
@@ -491,8 +496,9 @@ function render(autoReceipt = true,listOnly = false) {
   renderReply();
   renderTyping();
   const root = threadId && (thread?.rootEvent || active.findEventById(threadId));
-  const timeline = threadId ? [root,...(thread?.events || []).filter(event => event.getId() !== threadId)].filter(Boolean) :
-    (active?.getLiveTimeline().getEvents() || []).filter(isMainMessage);
+  const timeline = threadId ? [root,...deletedMessages.threadReplies(active,threadId,thread?.events || [])
+    .filter(event => event.getId() !== threadId)].filter(Boolean) :
+    (active?.getLiveTimeline().getEvents() || []).filter(e => isMainMessage(e) && !deletedMessages.get(active,e)?.thread);
   $("recover-chat").hidden = !timeline.some(event => event.isDecryptionFailure());
   pane.replaceChildren();
   const members = active?.getJoinedMembers() || [];
@@ -514,7 +520,9 @@ function render(autoReceipt = true,listOnly = false) {
       pane.append(protectedBubble);
       continue;
     }
-    if (event !== root && (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted())) continue;
+    const removed = event.isRedacted();
+    const saved = deletedMessages.get(active,event);
+    if (saved?.skip || event !== root && !["m.room.message","m.room.encrypted"].includes(event.getType())) continue;
     const id = event.getSender();
     const own = id === client.getUserId();
     const member = active.getMember(id);
@@ -526,15 +534,20 @@ function render(autoReceipt = true,listOnly = false) {
     if (picture) row.prepend(avatar(node("span","avatar sender-avatar",initials(member.name || id)),client,picture));
     if (member?.powerLevel >= 100) row.append(node("span","role","Chat-Admin"));
     if (!own) decorateVip(row,id);
-    if (!own && !event.isRedacted() && mentionsUser(event,client.getUserId())) {
+    if (!own && !removed && mentionsUser(event,client.getUserId())) {
       bubble.classList.add("mentioned-me");
       row.append(node("span","mention-flag","@ Du"));
     }
     const text = node("p","body","");
-    appendMessageText(text,event,active,client.getUserId());
-    const meta = node("div","meta",new Date(event.getTs()).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));
+    if (removed) {
+      bubble.classList.add("deleted-message");
+      text.textContent = saved?.text || "";
+    } else appendMessageText(text,event,active,client.getUserId());
+    const time = new Date(event.getTs());
+    const meta = node("div","meta",Number.isFinite(time.getTime()) ?
+      time.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "");
     bubble.append(row);
-    if (event.replyEventId && !event.getWireContent()["m.relates_to"]?.is_falling_back) {
+    if (!removed && event.replyEventId && !event.getWireContent()["m.relates_to"]?.is_falling_back) {
       const target = active.findEventById(event.replyEventId);
       if (target) {
         const quote = node("blockquote","reply-quote","");
@@ -542,8 +555,10 @@ function render(autoReceipt = true,listOnly = false) {
         bubble.append(quote);
       }
     }
-    bubble.append(text,meta);
-    if (!event.isRedacted()) messageActions.append(active,event,members,receiptsFor(event),bubble,meta);
+    if (removed) meta.prepend(node("span","deleted-label","Nachricht gelöscht"));
+    if (!removed || saved?.text) bubble.append(text);
+    bubble.append(meta);
+    if (!removed) messageActions.append(active,event,members,receiptsFor(event),bubble,meta);
     const count = threadId ? 0 : threadReplyCount(active,event);
     if (count) {
       const button = node("button","thread-link",count === 1 ? "1 Antwort im Thread" : count + " Antworten im Thread");
@@ -567,7 +582,7 @@ async function markRead() {
   const event = [...pane.children].filter(bubble => bubble.dataset.eventId && bubble.dataset.eventId !== threadId &&
     !bubble.classList.contains("password-message"))
     .map(bubble => room.findEventById(bubble.dataset.eventId)).findLast(message => {
-    return message && !message.status && message.getSender() !== userId;
+    return message && !message.isRedacted() && !message.status && message.getSender() !== userId;
   });
   if (!event) return;
   const eventId = event.getId();
@@ -679,6 +694,7 @@ $("leave-confirm").onclick = async () => {
   }
   if (!left || client !== session) return;
   historyCache?.invalidate(room);
+  deletedMessages.forget(room);
   if (room.getMyMembership() === "join") leftBeforeSync.add(room);
   leaveDialog.close();
   render(false);
@@ -918,6 +934,7 @@ async function start() {
   client.on("crypto.devicesUpdated",users => { if (users.includes(auth.userId)) trustChanged(); });
   client.on("userTrustStatusChanged",id => { if (id === auth.userId) trustChanged(); });
   client.on(RoomEvent.MyMembership,room => {
+    if (room.getMyMembership() !== "join") deletedMessages.forget(room);
     leftBeforeSync.delete(room);
     queueRender();
   });
@@ -927,6 +944,7 @@ async function start() {
     client.on(event,queueRender);
   }
   client.on(ClientEvent.Room,room => {
+    deletedMessages.watch(room);
     room.on(RoomEvent.UnreadNotifications,queueRender);
     queueRender();
   });

@@ -68,12 +68,13 @@ export function installPasswordChat({getClient,getRoom,writableRoom,refreshTimel
     $("room").textContent = $("status").textContent = "";
     if (dialog.open) dialog.close();
   }
-  function isProtected(event) {
-    return event.getType() === passwordEvent && event.isEncrypted() && !event.isRedacted() &&
+  function isProtected(s,event) {
+    if (event.isRedacted()) return s.open && Boolean(s.messages.get(event));
+    return event.getType() === passwordEvent && event.isEncrypted() &&
       (!event.status || event.status === EventStatus.SENT);
   }
   function history(s) {
-    return s.room.getLiveTimeline().getEvents().filter(isProtected);
+    return s.room.getLiveTimeline().getEvents().filter(event => isProtected(s,event));
   }
   // Keep the start of the displayed conversation stable as new events arrive.
   function visibleEvents(s) {
@@ -129,20 +130,28 @@ export function installPasswordChat({getClient,getRoom,writableRoom,refreshTimel
     const date = new Date(event.getTs());
     time.textContent = inline ? date.toLocaleTimeString("de-DE",{timeStyle:"short"}) :
       date.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
+    if (event.isRedacted()) {
+      item.classList.add("deleted-message");
+      const label = document.createElement("span");
+      label.className = "deleted-label";
+      label.textContent = "Nachricht gelöscht";
+      time.prepend(label);
+    }
     item.append(from,body,time);
     return item;
   }
   function inlineBubble(event) {
     const s = current;
-    if (!s?.mixed || !s.messages.get(event) || !isProtected(event) || !active(s)) return null;
+    if (!s?.mixed || !s.messages.get(event) || !isProtected(s,event) || !active(s)) return null;
     return bubble(s,event,true);
   }
   function draw(s) {
     const events = visibleEvents(s).filter(event => s.messages.get(event));
-    if (s.shown && s.shown.length === events.length && events.every((event,i) => event === s.shown[i])) return;
+    if (s.shown?.length === events.length && events.every((event,i) =>
+      event === s.shown[i].event && event.isRedacted() === s.shown[i].deleted)) return;
     const follow = log.scrollHeight-log.scrollTop-log.clientHeight < 10;
     const oldHeight = log.scrollHeight;
-    s.shown = events;
+    s.shown = events.map(event => ({event,deleted:event.isRedacted()}));
     const list = document.createDocumentFragment();
     if (!events.length) {
       const empty = document.createElement("p");
@@ -177,7 +186,7 @@ export function installPasswordChat({getClient,getRoom,writableRoom,refreshTimel
       do {
         s.again = false;
         const events = visibleEvents(s);
-        if (s.shown?.some(event => event.isRedacted())) draw(s);
+        if (s.shown?.some(({event,deleted}) => event.isRedacted() !== deleted)) draw(s);
         const added = await read(s,events);
         if (!active(s)) return;
         if (dialog.open) draw(s);
