@@ -1,5 +1,13 @@
 # Release Notes
 
+## 1.1.10 · Geschützte Nachrichten im Verlauf · 30. Dezember 2026
+
+### Ein gemeinsamer Verlauf
+
+- **Im Chat anzeigen** – Öffne den Passwortchat über das Schloss. Tippe nach dem Entsperren auf „Im Chat anzeigen“, um passende Nachrichten in ihrer ursprünglichen Reihenfolge zwischen den normalen Texten zu lesen.
+- **Schloss und Farbe** – Geschützte Texte tragen ein Schloss und die Beschriftung „Geschützt“. Ihre Blasen sind violett. Wenn du Violett schon als Nachrichtenfarbe nutzt, sind sie türkis.
+- **Getrennt schreiben** – Das normale Feld sendet weiterhin an alle im Chat. Texte mit Passwort schreibst du über das Schloss. „Sperren“ oder ein Chatwechsel blendet die geschützten Texte aus und löscht den geschützten Entwurf.
+
 ## 1.1.9 · Auswahl in deiner Farbe · 30. Dezember 2026
 
 ### Passende Farben für Schaltflächen

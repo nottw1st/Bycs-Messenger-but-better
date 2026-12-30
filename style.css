@@ -583,6 +583,28 @@ html:not([data-liquid-buttons]) .emoji-picker button[aria-pressed=true] { outlin
 /* Password chat has its own draft and never submits the regular chat form. */
 #password-open { flex:none; width:42px; min-height:42px; padding:0; color:var(--control-ink) }
 #password-open svg { display:block; margin:auto; width:21px; height:21px }
+#password-banner:not([hidden]) {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin:4px clamp(8px,3vw,32px) 7px; padding:5px 7px 5px 14px; border-radius:18px;
+  background:var(--bubble-in); color:var(--bubble-ink); font-size:14px; font-weight:650
+}
+#password-banner small { font-size:13px; font-weight:450; color:var(--bubble-muted) }
+#password-lock,#password-mix { flex:none; min-height:40px; padding:6px 13px; font-size:14px }
+.password-message {
+  --bubble-in:#f1edfc; --bubble-out:#ddcff7; --bubble-line:#9871ca; --bubble-muted:#60358f;
+  border-inline-start:4px solid var(--bubble-line)
+}
+[data-palette=dark] .password-message {
+  --bubble-in:#30293e; --bubble-out:#44345b; --bubble-line:#b599ea; --bubble-muted:#e0cfff
+}
+[data-chatcolor=violet] .password-message {
+  --bubble-in:#e6f4f2; --bubble-out:#bee5de; --bubble-line:#309686; --bubble-muted:#095e56
+}
+[data-chatcolor=violet][data-palette=dark] .password-message {
+  --bubble-in:#1d3335; --bubble-out:#244a49; --bubble-line:#62c7b9; --bubble-muted:#a2e8de
+}
+.password-badge { display:inline-flex; align-items:center; gap:3px; font-size:12px }
+.password-badge svg { width:14px; height:14px }
 #password-chat {
   width:min(480px,95vw); max-width:none; max-height:92dvh; padding:20px; overflow-wrap:anywhere;
   background:var(--settings-bg,#f7fafc); color:var(--control-ink); overscroll-behavior:contain

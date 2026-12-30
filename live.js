@@ -291,7 +291,7 @@ const typingAlerts = createTypingAlerts(() => trusted ? client : null,visibleRoo
 const passwordChat = installPasswordChat({
   getClient:() => trusted ? client : null,
   getRoom:() => trusted && !threadBrowser && !threadId && visibleRoom(active) ? active : null,
-  writableRoom
+  writableRoom,refreshTimeline:() => render(false)
 });
 const closeMentions = attachComposer($("draft"),() => canWrite() ? active : null,() => client.getUserId(),$("spoiler"));
 installSendKey($("draft"),() => $("send").click());
@@ -428,10 +428,13 @@ function render(autoReceipt = true) {
   avatar($("icon"),trusted ? client : null,roomAvatar(active));
   $("draft").disabled = !canWrite();
   $("spoiler").disabled = $("draft").disabled;
+  const pane = $("thread");
+  const view = JSON.stringify([active?.roomId,threadId,threadBrowser]);
+  const scroll = view === renderedConversation ? captureChatScroll(pane) : null;
+  renderedConversation = view;
   passwordChat.refresh();
   if ($("draft").disabled) closeMentions();
   refreshComposer();
-  const pane = $("thread");
   $("composer").parentElement.hidden = threadBrowser;
   $("draft").placeholder = threadId ? "Im Thread antworten …" : "Nachricht schreiben …";
   renderReply();
@@ -440,9 +443,6 @@ function render(autoReceipt = true) {
   const timeline = threadId ? [root,...(thread?.events || []).filter(event => event.getId() !== threadId)].filter(Boolean) :
     (active?.getLiveTimeline().getEvents() || []).filter(isMainMessage);
   $("recover-chat").hidden = !timeline.some(event => event.isDecryptionFailure());
-  const view = JSON.stringify([active?.roomId,threadId,threadBrowser]);
-  const scroll = view === renderedConversation ? captureChatScroll(pane) : null;
-  renderedConversation = view;
   pane.replaceChildren();
   const members = active?.getJoinedMembers() || [];
   const mainReceipts = members.map(member => active.getEventReadUpTo(member.userId,true));
@@ -457,6 +457,11 @@ function render(autoReceipt = true) {
   }
   chatHistory.appendStatus();
   for (const event of timeline) {
+    const protectedBubble = !threadId && passwordChat.inlineBubble(event);
+    if (protectedBubble) {
+      pane.append(protectedBubble);
+      continue;
+    }
     if (event !== root && (!["m.room.message","m.room.encrypted"].includes(event.getType()) || event.isRedacted())) continue;
     const id = event.getSender();
     const own = id === client.getUserId();
@@ -507,7 +512,8 @@ async function markRead() {
       pane.scrollHeight - pane.scrollTop - pane.clientHeight > 3) return;
   const room = active;
   const userId = client.getUserId();
-  const event = [...pane.children].filter(bubble => bubble.dataset.eventId && bubble.dataset.eventId !== threadId)
+  const event = [...pane.children].filter(bubble => bubble.dataset.eventId && bubble.dataset.eventId !== threadId &&
+    !bubble.classList.contains("password-message"))
     .map(bubble => room.findEventById(bubble.dataset.eventId)).findLast(message => {
     return message && !message.status && message.getSender() !== userId;
   });
@@ -535,6 +541,7 @@ document.addEventListener("visibilitychange",() => {
 window.addEventListener("online",() => chatHistory.resume());
 $("back").onclick = () => {
   if (threadId || threadBrowser) { showMainChat(); return; }
+  passwordChat.close();
   stopTyping();
   document.body.classList.remove("open");
 };

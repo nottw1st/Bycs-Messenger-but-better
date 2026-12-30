@@ -6,7 +6,7 @@ import { installSendKey } from "./send-key.mjs";
 const $ = name => document.getElementById("password-"+name);
 const batch = 20;
 
-export function installPasswordChat({getClient,getRoom,writableRoom}) {
+export function installPasswordChat({getClient,getRoom,writableRoom,refreshTimeline}) {
   const dialog = $("chat"), phrase = $("phrase"), draft = $("draft"), log = $("history");
   const readOnly = "In diesem Raum kannst du nur lesen.";
   let current;
@@ -17,7 +17,7 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
       "m.megolm.v1.aes-sha2" ? room : null;
   }
   function active(s) {
-    return current === s && dialog.open && s.client === getClient() && s.room === availableRoom();
+    return current === s && (dialog.open || s.mixed) && s.client === getClient() && s.room === availableRoom();
   }
   function maySend(s) {
     return active(s) && writableRoom(s.room) &&
@@ -28,6 +28,10 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
     $("show").textContent = hidden ? "Anzeigen" : "Verbergen";
   }
   function close() {
+    if (current?.mixed) {
+      $("banner").hidden = true;
+      document.querySelectorAll("#thread .password-message").forEach(item => item.remove());
+    }
     if (current) {
       current.session?.lock();
       current.session = null;
@@ -40,10 +44,12 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
     $("room").textContent = $("status").textContent = "";
     if (dialog.open) dialog.close();
   }
+  function isProtected(event) {
+    return event.getType() === passwordEvent && event.isEncrypted() && !event.isRedacted() &&
+      (!event.status || event.status === EventStatus.SENT);
+  }
   function history(s) {
-    return s.room.getLiveTimeline().getEvents().filter(event =>
-      event.getType() === passwordEvent && event.isEncrypted() && !event.isRedacted() &&
-      (!event.status || event.status === EventStatus.SENT));
+    return s.room.getLiveTimeline().getEvents().filter(isProtected);
   }
   // Keep the start of the displayed conversation stable as new events arrive.
   function visibleEvents(s) {
@@ -62,7 +68,8 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
     const busy = s.loading || s.checking || !supported;
     const writable = maySend(s);
     $("gate").hidden = s.open;
-    log.hidden = $("write").hidden = !s.open;
+    log.hidden = $("write").hidden = $("mix").hidden = !s.open;
+    $("mix").disabled = s.sending;
     $("start").hidden = !s.mismatch || !writable;
     phrase.disabled = $("generate").disabled = $("show").disabled = $("unlock").disabled = $("start").disabled = busy;
     $("unlock").textContent = s.checking ? "Prüfe Passwort …" : "Öffnen";
@@ -74,6 +81,35 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
     if (!supported) $("status").textContent = "Dieser Browser unterstützt die Verschlüsselung hier nicht.";
     else if (s.open && !writable) $("status").textContent = readOnly;
     else if ($("status").textContent === readOnly) $("status").textContent = "";
+  }
+  function bubble(s,event,inline) {
+    const item = document.createElement("article");
+    const own = event.getSender() === s.client.getUserId();
+    item.className = own ? "bubble own" : "bubble";
+    const from = document.createElement("div"), body = document.createElement("p"), time = document.createElement("div");
+    from.className = "row";
+    from.textContent = own ? "Du" : memberName(s.room,event.getSender());
+    if (inline) {
+      item.classList.add("password-message");
+      item.dataset.eventId = event.getId();
+      const badge = document.createElement("span");
+      badge.className = "password-badge";
+      badge.append($("open").querySelector("svg").cloneNode(true),"Geschützt");
+      from.append(badge);
+    }
+    body.className = "body";
+    body.textContent = s.messages.get(event);
+    time.className = "meta";
+    const date = new Date(event.getTs());
+    time.textContent = inline ? date.toLocaleTimeString("de-DE",{timeStyle:"short"}) :
+      date.toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
+    item.append(from,body,time);
+    return item;
+  }
+  function inlineBubble(event) {
+    const s = current;
+    if (!s?.mixed || !s.messages.get(event) || !isProtected(event) || !active(s)) return null;
+    return bubble(s,event,true);
   }
   function draw(s) {
     const events = visibleEvents(s).filter(event => s.messages.get(event));
@@ -87,26 +123,14 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
       empty.textContent = "Noch keine passenden Nachrichten im geladenen Verlauf.";
       list.append(empty);
     }
-    for (const event of events) {
-      const item = document.createElement("article");
-      const own = event.getSender() === s.client.getUserId();
-      item.className = own ? "bubble own" : "bubble";
-      const from = document.createElement("div"), body = document.createElement("p"), time = document.createElement("div");
-      from.className = "row";
-      from.textContent = own ? "Du" : memberName(s.room,event.getSender());
-      body.className = "body";
-      body.textContent = s.messages.get(event);
-      time.className = "meta";
-      time.textContent = new Date(event.getTs()).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
-      item.append(from,body,time);
-      list.append(item);
-    }
+    for (const event of events) list.append(bubble(s,event,false));
     log.replaceChildren(list);
     if (follow && !s.older) log.scrollTop = log.scrollHeight;
     else if (s.older) log.scrollTop += log.scrollHeight-oldHeight;
     s.older = false;
   }
   async function read(s,events) {
+    let added = false;
     // Work sequentially so a batch of unknown salts cannot start parallel KDFs.
     for (const event of events) {
       if (!active(s) || !s.session) return;
@@ -116,7 +140,9 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
       catch { /* Different password, unsupported version or invalid content. */ }
       if (!active(s) || event.isRedacted()) continue;
       s.messages.set(event,text);
+      if (text) added = true;
     }
+    return added;
   }
   async function sync(s) {
     if (s.reading) { s.again = true; return; }
@@ -126,9 +152,10 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
         s.again = false;
         const events = visibleEvents(s);
         if (s.shown?.some(event => event.isRedacted())) draw(s);
-        await read(s,events);
+        const added = await read(s,events);
         if (!active(s)) return;
-        draw(s);
+        if (dialog.open) draw(s);
+        if (added && s.mixed) refreshTimeline();
       } while (s.again);
     } finally { s.reading = false; }
   }
@@ -138,6 +165,7 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
     const s = current;
     if (!s) return;
     if (!active(s)) return close();
+    $("banner").hidden = !s.mixed;
     if (s.open) sync(s);
     controls(s);
   }
@@ -220,6 +248,13 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
 
   $("open").onclick = () => {
     const room = availableRoom();
+    if (current?.mixed && active(current)) {
+      dialog.showModal();
+      draw(current);
+      log.scrollTop = log.scrollHeight;
+      draft.focus();
+      return;
+    }
     if (!room || current) return;
     const s = current = {room,client:getClient(),messages:new WeakMap(),limit:batch,open:false,sending:false};
     $("room").textContent = room.name;
@@ -240,6 +275,15 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
   };
   $("unlock").onclick = () => unlock(false);
   $("start").onclick = () => unlock(true);
+  $("mix").onclick = () => {
+    if (!current?.open || current.sending || !active(current)) return;
+    current.mixed = true;
+    dialog.close();
+    current.shown = null;
+    log.replaceChildren();
+    refreshTimeline();
+  };
+  $("lock").onclick = close;
   $("older").onclick = () => load(current,true);
   $("send").onclick = send;
   installSendKey(draft,send);
@@ -254,7 +298,7 @@ export function installPasswordChat({getClient,getRoom,writableRoom}) {
   };
   $("close").onclick = close;
   dialog.oncancel = event => { event.preventDefault(); close(); };
-  dialog.onclose = () => { if (!dialog.open) close(); };
+  dialog.onclose = () => { if (!dialog.open && !current?.mixed) close(); };
   window.addEventListener("pagehide",close);
-  return {refresh,close};
+  return {refresh,close,inlineBubble};
 }
