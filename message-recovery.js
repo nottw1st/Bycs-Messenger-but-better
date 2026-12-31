@@ -1,14 +1,16 @@
 import { deriveRecoveryKeyFromPassphrase } from "matrix-js-sdk/lib/crypto-api/key-passphrase.js";
 import { decodeRecoveryKey } from "matrix-js-sdk/lib/crypto-api/recovery-key.js";
 
-export function createMessageRecovery(getClient,refresh) {
+export function createMessageRecovery(getClient,refresh,getVerificationKey) {
   const dialog = document.getElementById("message-recovery");
   const field = document.getElementById("recovery-key");
   const status = document.getElementById("recovery-status");
   const submit = document.getElementById("restore-messages");
   const temporaryKeys = new Map();
   const cryptoCallbacks = {
-    async getSecretStorageKey({keys}) {
+    async getSecretStorageKey({keys},name) {
+      const verificationKey = getVerificationKey(keys,name);
+      if (verificationKey) return verificationKey;
       for (const id of Object.keys(keys)) {
         if (temporaryKeys.has(id)) return [id,temporaryKeys.get(id)];
       }

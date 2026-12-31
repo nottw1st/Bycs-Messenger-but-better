@@ -1,8 +1,16 @@
 # Release Notes
 
-### GitHub-Releases · 30. Dezember 2026
+### GitHub-Releases · 31. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.18) bündelt v1.1.4 bis v1.1.18. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.21) bündelt v1.1.4 bis v1.1.21. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+
+## 1.1.21 · Gerät bestätigen · 31. Dezember 2026
+
+### Drei Wege nach der ByCS-Anmeldung
+
+- **Emojis vergleichen** – Nimm die Anfrage auf einem bereits verifizierten Gerät an. Bestätige nur, wenn die Reihenfolge auf beiden Geräten übereinstimmt.
+- **QR-Code anzeigen** – Scanne den Code mit deinem verifizierten Gerät. Falls es keinen QR-Code unterstützt, kannst du zum Emoji-Vergleich wechseln.
+- **4-Wort-Schlüssel** – Ohne zweites Gerät kannst du die vier Wörter aus deiner ByCS-Einrichtung eingeben. Die Chats öffnen sich erst nach bestätigter Geräteverifizierung.
 
 ## 1.1.20 · Erweiterte Vorteilsliste · 30. Dezember 2026
 

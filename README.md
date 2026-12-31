@@ -43,7 +43,17 @@ Der Live-Client startet den angebotenen Matrix-SSO-Flow. Nach der Rückkehr zur 
 
 Localhost und GitHub Pages haben getrennte Browserspeicher. Beim ersten Anmelden unter der veröffentlichten Adresse ist daher eine eigene Geräteverifizierung erforderlich.
 
-Zur Gerätebestätigung den offiziellen ByCS-Messenger mit demselben Konto in einer bereits verifizierten Sitzung öffnen. Falls noch keine solche Sitzung besteht, zuerst die [Einrichtung im offiziellen Messenger](https://www.bycs.de/hilfe-und-tutorials/messenger/leitfaden-fuer-die-erstanmeldung-im-messenger-fuer-lernende/index.html) abschließen. Diese Sitzung geöffnet lassen und im Webclient **Mit anderem Gerät verifizieren** wählen. Dann die eigene Anfrage im offiziellen Messenger annehmen und den [QR-Code scannen oder die Emojis vergleichen](https://www.bycs.de/hilfe-und-tutorials/messenger/quersignierung-einrichten/index.html). Nur übereinstimmende Angaben bestätigen.
+### Gerät bestätigen
+
+Melde dich zuerst über die ByCS-Anmeldeseite an. Wenn dein Gerät noch nicht verifiziert ist, wählst du anschließend eine Methode.
+
+- **Emojis vergleichen** – Nimm die Anfrage auf einem bereits verifizierten Gerät an. Bestätige nur, wenn die Reihenfolge auf beiden Geräten übereinstimmt.
+- **QR-Code anzeigen** – Scanne den Code mit deinem verifizierten Gerät. Falls es keinen QR-Code unterstützt, kannst du zum Emoji-Vergleich wechseln.
+- **4-Wort-Schlüssel** – Ohne zweites Gerät kannst du die vier Wörter aus deiner ByCS-Einrichtung eingeben. Die Chats öffnen sich erst nach bestätigter Geräteverifizierung.
+
+Gib die vier Wörter mit Leerzeichen in der ursprünglichen Reihenfolge ein. Die App speichert die Eingabe nicht. Das Matrix-SDK benötigt die bereits eingerichteten, mit der Passphrase geschützten Schlüssel für die Quersignierung. Sind diese nicht verfügbar, wähle eine andere Methode. Der Client setzt keine Kontoschlüssel zurück.
+
+Wenn du ByCS Messenger zum allerersten Mal nutzt, schließe die [Ersteinrichtung im offiziellen Messenger](https://www.bycs.de/hilfe-und-tutorials/messenger/sich-mit-dem-4-wort-schluessel-verifizieren/index.html) ab. Die [ByCS-Anleitung zum Gerätevergleich](https://www.bycs.de/hilfe-und-tutorials/messenger/quersignierung-einrichten/index.html) erklärt die Schritte auf dem zweiten Gerät.
 
 Der Client aktualisiert vor der Anfrage die öffentlichen Schlüssel des Kontos. Die Chatliste öffnet sich erst nach bestätigter Quersignierung des eigenen Geräts. Räume mit gesetzter Raum-PIN bleiben ausgeblendet. Das Senden ist auf verschlüsselte Räume mit Schreibberechtigung beschränkt.
 

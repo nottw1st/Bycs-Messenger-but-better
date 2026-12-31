@@ -19,7 +19,7 @@ import { createLocalArchive } from "./local-archive.mjs";
 import { appendMessageText, isMainMessage, memberName, messageText, plainDisplayText, threadReplyCount } from "./message-content.js";
 import { createClient, ClientEvent, EventStatus, RoomEvent, RoomMemberEvent, RoomStateEvent, MatrixEventEvent, SyncState, ThreadEvent } from "matrix-js-sdk";
 import { VerificationPhase } from "matrix-js-sdk/lib/crypto-api/verification.js";
-import { requestDeviceConfirmation, verificationHint } from "./device-verification.mjs";
+import { createWordVerification, requestDeviceConfirmation, verificationHint, wordVerificationHint } from "./device-verification.mjs";
 
 const server = "https://matrix.messenger.bycs.de";
 const sasMethod = "m.sas.v1";
@@ -50,7 +50,8 @@ let mainScroll = null;
 let renderedConversation;
 let trusted = false;
 let historyCache, startupTimer, liveReady = false;
-const recovery = createMessageRecovery(() => trusted ? client : null,render);
+const wordVerification = createWordVerification();
+const recovery = createMessageRecovery(() => trusted ? client : null,render,wordVerification.getKey);
 $("recover-chat").onclick = recovery.open;
 let sending = false;
 let receiptInFlight = false;
@@ -145,6 +146,7 @@ function lockDevice(deviceId,wait = false) {
   });
 }
 function stopSession() {
+  closeWords();
   deletedMessages.clear();
   clearTimeout(startupTimer);
   liveReady = false;
@@ -742,30 +744,85 @@ async function checkDevice() {
   const wasTrusted = trusted;
   trusted = trust?.crossSigningVerified === true;
   if (trusted) {
+    closeWords();
     $("connection-prompt").hidden = true;
     status("Verbunden");
     showUpdates();
     if (!wasTrusted) scanArchive();
   } else if ($("connection-prompt").hidden || $("verify").hidden) {
-    showConnection("Zugriff bestätigen","Öffne zuerst den offiziellen ByCS-Messenger mit demselben Konto in einer bereits verifizierten Sitzung. Lass sie während der Bestätigung geöffnet.",true);
+    showConnection("Gerät bestätigen","Du bist angemeldet. Wie möchtest du dieses Gerät bestätigen?",true);
+    $("verify-emoji").focus({preventScroll:true});
   }
   render();
 }
-action($("verify"), async () => {
+let wordAttempt;
+function closeWords() {
+  wordAttempt?.abort();
+  wordAttempt = null;
+  $("word-key").value = "";
+  $("word-status").textContent = "";
+  if ($("word-dialog").open) $("word-dialog").close();
+}
+$("verify-words").onclick = () => {
+  if (!liveReady || trusted || wordAttempt) return;
+  $("word-key").disabled = $("word-submit").disabled = false;
+  $("word-dialog").showModal();
+  $("word-key").focus();
+};
+$("word-back").onclick = closeWords;
+$("word-dialog").oncancel = event => { event.preventDefault(); closeWords(); };
+window.addEventListener("pagehide",closeWords);
+$("word-form").onsubmit = async event => {
+  event.preventDefault();
+  if (!liveReady || trusted || wordAttempt || !$("word-dialog").open) return;
+  const attempt = wordAttempt = new AbortController();
+  const field = $("word-key"), note = $("word-status");
+  field.disabled = $("word-submit").disabled = true;
+  note.textContent = "Schlüssel wird geprüft …";
+  try {
+    const result = wordVerification.verify(client,field.value,attempt.signal);
+    field.value = "";
+    await result;
+    if (attempt !== wordAttempt) return;
+    await checkDevice();
+    if (!trusted) note.textContent = "Gerätebestätigung steht noch aus. Warte kurz oder wähle eine andere Methode.";
+  } catch (error) {
+    if (attempt === wordAttempt) note.textContent = wordVerificationHint(error);
+  } finally {
+    if (attempt === wordAttempt) {
+      wordAttempt = null;
+      field.disabled = $("word-submit").disabled = false;
+      field.focus();
+    }
+  }
+};
+
+async function confirmWithDevice(method) {
+  if (!liveReady || trusted || $("verify-emoji").disabled) return;
+  const buttons = $("verify").querySelectorAll("button");
+  for (const button of buttons) button.disabled = true;
   status("Geräte und Schlüssel werden geprüft …");
   let request;
   try {
     request = await requestDeviceConfirmation(client);
-    if (request) await compareDevices(request);
+    if (request && (!liveReady || trusted)) {
+      await request.cancel();
+      return;
+    }
+    if (request) await compareDevices(request,method);
     await checkDevice();
     if (!trusted) status("Bestätigung ausstehend. Schließe die Verifizierung auf dem anderen Gerät ab.");
   } catch (error) {
     if (!trusted && !$("verify").hidden && !$("connection-prompt").hidden) {
-      status(verificationHint(error,request?.cancellationCode,Boolean(request)));
+      status(verificationHint(error,error?.verificationCode || request?.cancellationCode,Boolean(request)));
     }
+  } finally {
+    for (const button of buttons) button.disabled = false;
   }
-});
-async function compareDevices(request) {
+}
+$("verify-emoji").onclick = () => confirmWithDevice(sasMethod);
+$("verify-qr").onclick = () => confirmWithDevice(scanMethod);
+async function compareDevices(request,method) {
   const dialog = $("compare");
   const qr = $("verification-qr");
   const note = $("verification-note");
@@ -773,23 +830,26 @@ async function compareDevices(request) {
   const yes = $("yes");
   const no = $("no");
   const symbols = $("symbols");
-  note.textContent = "Öffne die Verifizierungsanfrage auf deinem bereits verifizierten Gerät.";
+  $("verification-title").textContent = method === sasMethod ? "Emojis vergleichen" : "QR-Code scannen";
+  note.textContent = "Nimm die Anfrage im offiziellen ByCS-Messenger auf deinem bereits verifizierten Gerät an.";
+  symbols.textContent = "";
   qr.hidden = fallback.hidden = yes.hidden = symbols.hidden = true;
   no.textContent = "Abbrechen";
   dialog.showModal();
-  let changed;
+  let changed, closed = false;
+  fallback.disabled = false;
   await new Promise((resolve,reject) => {
     let prepared = false;
     let verifying = false;
     function cancel(event) {
       event?.preventDefault();
-      request.cancel().then(() => reject(new Error("Abgebrochen")),reject);
+      reject(Object.assign(new Error("Abgebrochen"),{verificationCode:"m.user"}));
     }
     no.onclick = cancel;
     dialog.oncancel = cancel;
 
     async function verify(verifier) {
-      if (verifying) return;
+      if (verifying || closed) return;
       verifying = true;
       qr.hidden = fallback.hidden = true;
       note.textContent = "Verifizierung läuft …";
@@ -804,6 +864,7 @@ async function compareDevices(request) {
         };
       }
       function compareEmoji(sas) {
+        $("verification-title").textContent = "Emojis vergleichen";
         symbols.textContent = sas.sas.emoji?.map(pair => pair[0]).join(" ") || sas.sas.decimal.join(" · ");
         symbols.hidden = false;
         no.textContent = "Stimmt nicht überein";
@@ -826,14 +887,20 @@ async function compareDevices(request) {
       }
     }
 
-    fallback.onclick = async () => {
+    const startEmoji = async () => {
       fallback.disabled = true;
+      fallback.hidden = qr.hidden = true;
+      note.textContent = "Vergleich wird gestartet …";
       try { await verify(await request.startVerification(sasMethod)); }
       catch (error) { reject(error); }
       finally { fallback.disabled = false; }
     };
+    fallback.onclick = startEmoji;
     changed = async () => {
-      if (request.phase === VerificationPhase.Cancelled) { reject(new Error("Abgebrochen")); return; }
+      if (request.phase === VerificationPhase.Cancelled) {
+        reject(Object.assign(new Error("Abgebrochen"),{verificationCode:request.cancellationCode}));
+        return;
+      }
       if (request.phase === VerificationPhase.Done) { resolve(); return; }
       try {
         if (request.phase === VerificationPhase.Started && request.verifier) {
@@ -845,21 +912,31 @@ async function compareDevices(request) {
         // The Rust SDK advertises peer capabilities through this method.
         // Its VerificationRequest.methods getter throws at runtime.
         const supportsSas = request.otherPartySupportsMethod(sasMethod);
+        if (method === sasMethod && supportsSas) {
+          await startEmoji();
+          return;
+        }
+        if (method === sasMethod) {
+          note.textContent = "Dieses Gerät unterstützt keinen Emoji-Vergleich. Wähle eine andere Methode.";
+          no.textContent = "Andere Methode";
+          return;
+        }
         if (request.otherPartySupportsMethod(scanMethod)) {
           const bytes = await request.generateQRCode().catch(() => undefined);
-          if (bytes && request.phase === VerificationPhase.Ready) {
+          if (!closed && bytes && request.phase === VerificationPhase.Ready) {
             const {default:encoder} = await import("qrcode");
+            if (closed || request.phase !== VerificationPhase.Ready) return;
             await encoder.toCanvas(qr,[{data:Uint8Array.from(bytes),mode:"byte"}],{
               width:240, margin:4, errorCorrectionLevel:"M"
             });
-            if (request.phase !== VerificationPhase.Ready) return;
+            if (closed || request.phase !== VerificationPhase.Ready) return;
             qr.hidden = false;
             fallback.hidden = !supportsSas;
             note.textContent = "Scanne diesen QR-Code mit dem bereits verifizierten ByCS-Gerät.";
             return;
           }
         }
-        if (request.phase !== VerificationPhase.Ready) return;
+        if (closed || request.phase !== VerificationPhase.Ready) return;
         if (supportsSas) {
           fallback.hidden = false;
           note.textContent = "Für diese Sitzung ist kein QR-Code verfügbar. Vergleiche stattdessen Emojis.";
@@ -871,10 +948,13 @@ async function compareDevices(request) {
     request.on("change",changed);
     changed();
   }).finally(() => {
+    closed = true;
     request.off("change",changed);
+    yes.onclick = no.onclick = fallback.onclick = dialog.oncancel = null;
+    symbols.textContent = "";
     dialog.close();
     qr.getContext("2d")?.clearRect(0,0,qr.width,qr.height);
-    if (request.pending) request.cancel().catch(() => {});
+    if (request.pending && request.phase !== VerificationPhase.Cancelled) request.cancel().catch(() => {});
   });
 }
 async function start() {

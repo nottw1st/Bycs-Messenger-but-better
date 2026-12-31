@@ -210,7 +210,22 @@
   <section class="connection-card" aria-labelledby="connection-title">
     <h2 id="connection-title"></h2>
     <p id="connection-note" role="status"></p>
-    <button id="verify" hidden>Mit anderem Gerät verifizieren</button>
+    <div id="verify" hidden>
+      <h3>Mit einem verifizierten Gerät</h3>
+      <button id="verify-emoji" data-hint="Vergleiche die Emojis auf beiden Geräten.">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/></svg>
+        Emojis vergleichen
+      </button>
+      <button id="verify-qr" data-hint="Scanne den Code mit deinem anderen Gerät.">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 4h3m4 0h.1M21 14h.1"/></svg>
+        QR-Code anzeigen
+      </button>
+      <h3>Ohne zweites Gerät</h3>
+      <button id="verify-words" aria-haspopup="dialog" data-hint="Gib die vier Wörter aus der ByCS-Einrichtung ein.">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9M16 7l3 3m0-6 2 2"/></svg>
+        4-Wort-Schlüssel
+      </button>
+    </div>
     <button id="retry-connection" hidden>Erneut verbinden</button>
   </section>
 </div>
@@ -220,6 +235,16 @@
   <div id="message-details-body"></div>
   <p id="message-details-status" role="status" hidden></p>
   <button id="close-message-details" type="button">Schließen</button>
+</dialog>
+<dialog id="word-dialog" aria-labelledby="word-title">
+  <h2 id="word-title">4-Wort-Schlüssel</h2>
+  <p id="word-help">Gib die vier Wörter aus deiner ByCS-Einrichtung in der richtigen Reihenfolge mit Leerzeichen ein.</p>
+  <form id="word-form" autocomplete="off">
+    <input id="word-key" type="password" aria-label="ByCS-4-Wort-Schlüssel" aria-describedby="word-help word-status" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no" maxlength="512" required>
+    <p id="word-status" role="status"></p>
+    <button id="word-submit" type="submit">Gerät bestätigen</button>
+    <button id="word-back" type="button">Andere Methode</button>
+  </form>
 </dialog>
 <dialog id="compare" aria-labelledby="verification-title">
   <h2 id="verification-title">Gerät verifizieren</h2>

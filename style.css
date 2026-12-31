@@ -83,7 +83,6 @@ form { margin: 0 clamp(12px,3vw,34px) max(16px,env(safe-area-inset-bottom)); bor
 #send { flex: none; width: 46px; height: 46px; padding: 0; font-size: 27px; color: white; background: radial-gradient(ellipse 70% 22% at 40% 0%,#b4e8ff,transparent),linear-gradient(155deg,#4d90d8,#2459ad 75%,#578acb); box-shadow: var(--rim) }
 dialog { border: 1px solid #aebed6; border-radius: 24px; padding: 24px; max-width: min(420px,90vw); color: inherit; background-color: #edf2fb }
 dialog::backdrop { background: #12224070 }
-#symbols { font-size: 24px }
 #verification-qr:not([hidden]) { display:block; width:min(240px,100%); height:auto; margin:0 auto 16px; border-radius:8px }
 :focus-visible { outline: 3px solid var(--control-focus); outline-offset: 3px }
 @media(max-width:680px) {
@@ -303,9 +302,21 @@ html[data-palette] .brand .logo { background:none;box-shadow:none }
 #login-prompt { margin:20px 0 0;padding:16px;border:1px solid #87998d55;border-radius:16px }
 #login-prompt p {margin:8px 0 14px}
 #connection-prompt:not([hidden]) { position:fixed; inset:0; z-index:12; display:grid; place-items:center; padding:16px; pointer-events:none }
-.connection-card { width:min(100%,390px); padding:22px; border:1px solid #87998d66; border-radius:22px; background:var(--settings-bg,#f7faf8); box-shadow:0 12px 40px #11182733; pointer-events:auto }
+body:has(#connection-prompt:not([hidden]),#login-prompt:not([hidden])) :is(.chats-heading,#search,.chat-filters,#chat > *) { visibility:hidden }
+.connection-card { width:min(100%,390px); min-width:0; max-height:calc(100dvh - 32px); overflow:auto; padding:22px; border:1px solid #87998d66; border-radius:22px; background:var(--settings-bg,#f7faf8); box-shadow:0 12px 40px #11182733; pointer-events:auto }
 .connection-card p { margin:8px 0 0 }
 .connection-card button { margin-top:16px }
+#verify:not([hidden]),#word-form { display:grid; grid-template-columns:minmax(0,1fr); gap:10px }
+#verify h3 { margin:10px 0 0; font-size:14px; font-weight:600 }
+#verify button { display:flex; align-items:center; gap:10px; text-align:left; margin:0; min-height:46px; padding-inline:14px }
+#verify svg { width:21px; height:21px; flex:none; stroke:var(--control-focus); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+#word-dialog,#compare { width:min(390px,92vw); max-width:none; padding:20px; max-height:90dvh; background:var(--settings-bg,#f7faf8) }
+html[data-palette] #word-form { padding:0; margin:0; background:none; box-shadow:none; backdrop-filter:none }
+#word-key { min-width:0; background:var(--control-glass); color:var(--control-ink); border-color:var(--control-line) }
+#word-status { margin:0; font-size:14px }
+#word-status:empty { display:none }
+#compare button:not([hidden]) { display:block; width:100%; margin-top:10px }
+#symbols { text-align:center; font-size:clamp(18px,6.1vw,30px); overflow-wrap:anywhere }
 .remember-login { display:flex; align-items:start; gap:8px; margin:0 0 14px; font-size:14px }
 .remember-login input { width:auto; flex:none; margin:4px 0 0 }
 #login-prompt #remember-info { margin:-6px 0 14px; font-size:13px; line-height:1.4 }

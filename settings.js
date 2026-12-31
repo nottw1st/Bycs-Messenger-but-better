@@ -190,6 +190,7 @@
   document.getElementById("open-settings").onclick = () => { show(); dialog.showModal(); };
   dialog.querySelector("header button").onclick = () => dialog.close();
   document.addEventListener("keydown",event => {
+    if (!document.getElementById("connection-prompt").hidden && !dialog.open) return;
     if (document.getElementById("delivery").open || document.getElementById("leave-chat-dialog").open) return;
     if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
