@@ -55,6 +55,8 @@ nav { margin: 16px 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 
 .count { margin-left: auto; border-radius: 20px; background: #ac344e; color: white; padding: 2px 8px; font-size: 12px }
 #chat {
   min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto;
+  /* Never let a long title or a draft set the width of the whole conversation. */
+  grid-template-columns:minmax(0,1fr); container-type:inline-size;
   background: radial-gradient(ellipse 78% 58% at 100% 2%,#c2e8f3 4%,transparent 86%),
     radial-gradient(ellipse 110% 78% at 102% 118%,#d1d1ee 58%,#eef1ff 65%,transparent 65.6%),
     radial-gradient(ellipse 110% 78% at -16% 105%,#cadff2 55%,#eaf6ff 67%,transparent 67.7%),#ecf2fa;
@@ -85,11 +87,12 @@ dialog { border: 1px solid #aebed6; border-radius: 24px; padding: 24px; max-widt
 dialog::backdrop { background: #12224070 }
 #verification-qr:not([hidden]) { display:block; width:min(240px,100%); height:auto; margin:0 auto 16px; border-radius:8px }
 :focus-visible { outline: 3px solid var(--control-focus); outline-offset: 3px }
-@media(max-width:680px) {
+@media(max-width:680px), (pointer:coarse) and (max-width:980px) and (max-height:520px) {
   main { display: block }
   aside,#chat { height: 100% }
   #chat,body.open aside { display: none }
   body.open #chat { display: grid }
+  body.open main { position:fixed; inset:var(--view-top,0px) 0 auto; height:var(--view-height,100vh); height:var(--view-height,100dvh) }
   #back { display: block }
   .bubble { max-width: 90% }
 }
@@ -362,7 +365,8 @@ html[data-palette=dark] .custom-reaction input { background:#292a2f; color:var(-
 .reader-list { max-height:40dvh; overflow:auto; padding-inline-start:24px }
 
 #chat[data-thread-mode] #back { display:grid; place-items:center; flex:none }
-.chat-heading { min-width:0 }
+.chat-heading { min-width:0; flex:1 }
+#open-threads svg { display:none }
 .chat-heading :is(h2,small) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .chat-heading small:not([hidden]) { display:block }
 #open-threads:not([hidden]) { margin-inline-start:auto; font-size:13px }
@@ -615,16 +619,33 @@ html:not([data-liquid-buttons]) .emoji-picker button[aria-pressed=true] { outlin
 .stat-reactions { display:flex; flex-wrap:wrap; gap:5px; margin-top:12px }
 .stat-reactions span { border:1px solid var(--control-line); padding:3px 9px; border-radius:20px; overflow-wrap:anywhere }
 .stat-hint { font-size:14px; margin:10px 0 16px }
-@media(max-width:500px) {
-  .bar { gap:6px; padding-inline:9px }
-  #chat-stats,#open-threads:not([hidden]) { padding-inline:7px }
+@container (max-width:980px) {
+  .chat-heading { flex:1 1 0; max-height:min(28dvh,155px,calc(var(--view-height,100dvh) * .32)); overflow:auto }
+  .chat-heading :is(h2,small) { white-space:normal; overflow-wrap:anywhere; line-height:1.25 }
+  #composer :is(#draft,#password-draft) { max-height:min(110px,calc(var(--view-height,100dvh) * .25)) }
+  #composer textarea::placeholder { font-size:16px; white-space:nowrap }
+  #receipt-options:not([hidden]) { max-height:clamp(72px,calc(var(--view-height,100dvh) - 130px),65dvh); overscroll-behavior:contain }
+  #reply-name,#typing { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #reply-name { display:block }
+  #password-banner > span { min-width:0; overflow-wrap:anywhere }
+}
+@container (max-width:680px) {
+  .bar { min-height:60px; gap:6px; padding:8px 9px; padding-top:max(8px,env(safe-area-inset-top)) }
+  #back { flex:none; height:42px; width:42px }
+  .chat-heading h2 { font-size:16px }
   .bar:has(#recover-chat:not([hidden])) { flex-wrap:wrap }
   #recover-chat:not([hidden]) { order:1; width:100%; min-height:32px; padding:4px 10px }
-  #chat-stats:not([hidden]) { margin-inline-start:auto }
-  #chat-stats:not([hidden]) ~ #open-threads:not([hidden]) { margin-inline-start:0 }
-  .chat-heading h2 { font-size:16px }
+  #composer { margin-bottom:max(8px,env(safe-area-inset-bottom)) }
+}
+@container (max-width:500px) {
+  #open-threads:not([hidden]) { flex:none; width:42px; height:42px; padding:0 }
+  #open-threads svg { display:block; margin:auto }
+  #open-threads span { display:none }
   #composer { margin-inline:7px; padding:5px; gap:3px }
-  #composer :is(#draft,#password-draft) { font-size:16px; padding-inline:5px }
+  #composer :is(#draft,#password-draft) { font-size:max(16px,var(--copy-size)); padding-inline:5px }
+}
+@container (max-width:380px) {
+  .bar #icon { display:none }
 }
 
 /* Password chat has its own draft and never submits the regular chat form. */

@@ -339,6 +339,44 @@ const passwordChat = installPasswordChat({
 });
 const closeMentions = attachComposer($("draft"),() => canWrite() ? active : null,() => client.getUserId(),$("spoiler"));
 installSendKey($("draft"),() => $("send").click());
+let narrowComposer = false;
+function updatePlaceholders() {
+  $("draft").placeholder = threadId ? (narrowComposer ? "Antwort …" : "Im Thread antworten …") :
+    (narrowComposer ? "Nachricht …" : "Nachricht schreiben …");
+  $("password-draft").placeholder = narrowComposer ? "Geschützt …" : "Geschützten Text schreiben …";
+}
+new ResizeObserver(([entry]) => {
+  const narrow = entry.contentRect.width < 465;
+  if (narrow !== narrowComposer) {
+    narrowComposer = narrow;
+    updatePlaceholders();
+  }
+}).observe($("composer"));
+
+// On phones the software keyboard can shrink and pan only the visual viewport.
+// Keep native pinch zoom and preserve the reader's position in older messages.
+const viewport = window.visualViewport;
+if (viewport) {
+  const main = document.querySelector("main");
+  const pane = $("thread");
+  let scheduled = false;
+  function fitConversation() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const follow = pane.clientHeight && pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
+      const smaller = Math.abs(viewport.scale - 1) < .01 && viewport.height < innerHeight - 1;
+      main.style.setProperty("--view-height",smaller ? viewport.height+"px" : "");
+      main.style.setProperty("--view-top",smaller ? viewport.offsetTop+"px" : "");
+      if (follow && document.body.classList.contains("open")) pane.scrollTop = pane.scrollHeight;
+    });
+  }
+  viewport.addEventListener("resize",fitConversation);
+  viewport.addEventListener("scroll",fitConversation);
+  window.addEventListener("resize",fitConversation);
+  fitConversation();
+}
 function renderTyping() {
   const indicator = $("typing");
   const names = active?.getJoinedMembers()
@@ -514,7 +552,7 @@ function render(autoReceipt = true,listOnly = false) {
   if ($("draft").disabled) closeMentions();
   refreshComposer();
   $("composer").parentElement.hidden = threadBrowser;
-  $("draft").placeholder = threadId ? "Im Thread antworten …" : "Nachricht schreiben …";
+  updatePlaceholders();
   renderReply();
   renderTyping();
   const root = threadId && (thread?.rootEvent || active.findEventById(threadId));

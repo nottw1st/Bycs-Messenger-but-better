@@ -2,7 +2,15 @@
 
 ### GitHub-Releases · 31. Dezember 2026
 
-- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.21) bündelt v1.1.4 bis v1.1.21. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+- **Zwei Sammelreleases** – [Passwortchat, Privatsphäre und Liquid Glass](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.3) fasst v1.1.0 bis v1.1.3 zusammen. [Eigene Chats, schnellerer Start und geschützter Versand](https://github.com/nottw1st/Bycs-Messenger-but-better/releases/tag/v1.1.22) bündelt v1.1.4 bis v1.1.22. Die einzelnen Versionshinweise und alle bisherigen Git-Tags bleiben erhalten.
+
+## 1.1.22 · Chatansicht auf dem Handy · 31. Dezember 2026
+
+### Mehr Platz für lange Namen
+
+- **Chatname** – Lange Namen können auf mehrere Zeilen umbrechen. Auf schmalen Bildschirmen öffnen die beiden Sprechblasen die Threads.
+- **Doppelhaken** – Das Menü für Lesebestätigungen bleibt neben dem Sendepfeil erreichbar, auch wenn der Chatname sehr lang ist.
+- **Tastatur** – Die Eingabeleiste passt sich dem sichtbaren Bereich über der Bildschirmtastatur an.
 
 ## 1.1.21 · Gerät bestätigen · 31. Dezember 2026
 
