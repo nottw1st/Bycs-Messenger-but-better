@@ -1,6 +1,6 @@
 {
   "name": "custom-bycs-messenger-client",
-  "version": "1.1.22",
+  "version": "1.1.23",
   "description": "Inoffizieller iPad-Webclient mit ByCS-SSO und verschlüsselten Matrix-Chats.",
   "scripts": {
     "test": "node --test",

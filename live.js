@@ -280,7 +280,7 @@ function showMainChat() {
 function showReply(event) {
   replies.set(draftKey(),event);
   renderReply();
-  $("draft").focus();
+  $("draft").focus({preventScroll:true});
 }
 function renderReply() {
   const event = active && !threadBrowser && !passwordChat.writing() && replies.get(draftKey());
@@ -289,7 +289,7 @@ function renderReply() {
   $("reply-name").textContent = "Antwort an " + memberName(active,event.getSender());
   $("reply-text").textContent = plainDisplayText(messageText(event),active);
 }
-$("cancel-reply").onclick = () => { replies.delete(draftKey()); renderReply(); $("draft").focus(); };
+$("cancel-reply").onclick = () => { replies.delete(draftKey()); renderReply(); $("draft").focus({preventScroll:true}); };
 $("open-threads").onclick = openThreadList;
 function renderThreadList(pane) {
   const roots = new Map();
@@ -353,7 +353,7 @@ new ResizeObserver(([entry]) => {
   }
 }).observe($("composer"));
 
-// On phones the software keyboard can shrink and pan only the visual viewport.
+// Both software keyboards and the iPad accessory bar can shrink and pan the visual viewport.
 // Keep native pinch zoom and preserve the reader's position in older messages.
 const viewport = window.visualViewport;
 if (viewport) {
@@ -366,15 +366,19 @@ if (viewport) {
     requestAnimationFrame(() => {
       scheduled = false;
       const follow = pane.clientHeight && pane.scrollHeight - pane.clientHeight - pane.scrollTop < 5;
-      const smaller = Math.abs(viewport.scale - 1) < .01 && viewport.height < innerHeight - 1;
-      main.style.setProperty("--view-height",smaller ? viewport.height+"px" : "");
-      main.style.setProperty("--view-top",smaller ? viewport.offsetTop+"px" : "");
+      const normalScale = Math.abs(viewport.scale - 1) < .01;
+      const offset = normalScale ? Math.max(0,viewport.offsetTop) : 0;
+      const adjusted = normalScale && (viewport.height < innerHeight - 1 || offset > 0);
+      main.style.setProperty("--view-height",adjusted ? viewport.height+"px" : "");
+      main.style.setProperty("--view-top",offset ? offset+"px" : "");
       if (follow && document.body.classList.contains("open")) pane.scrollTop = pane.scrollHeight;
     });
   }
   viewport.addEventListener("resize",fitConversation);
   viewport.addEventListener("scroll",fitConversation);
   window.addEventListener("resize",fitConversation);
+  $("composer").addEventListener("focusin",fitConversation);
+  $("composer").addEventListener("focusout",fitConversation);
   fitConversation();
 }
 function renderTyping() {

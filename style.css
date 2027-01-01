@@ -18,6 +18,12 @@
 }
 body { margin: 0 }
 main { display: grid; grid-template-columns: clamp(270px,30%,380px) minmax(0,1fr); height: 100vh; height: 100dvh; max-width: 1680px; margin: auto; overflow: hidden }
+/* The iPad accessory bar can pan the visual viewport even in two-column mode. */
+body.open main {
+  position:fixed; inset:var(--view-top,0px) 0 auto;
+  height:var(--view-height,100vh); height:var(--view-height,100dvh);
+  grid-template-rows:minmax(0,1fr); overflow:clip
+}
 aside { min-width: 0; overflow: auto; padding: 28px 20px; background: linear-gradient(154deg,#fbfcff,#e6effc 51%,#e5e6f8); border-right: 1px solid #b7c8df }
 .brand,.room,.bar,form,.row { display: flex; align-items: center; gap: 12px }
 .brand { margin-bottom: 30px }
@@ -92,7 +98,6 @@ dialog::backdrop { background: #12224070 }
   aside,#chat { height: 100% }
   #chat,body.open aside { display: none }
   body.open #chat { display: grid }
-  body.open main { position:fixed; inset:var(--view-top,0px) 0 auto; height:var(--view-height,100vh); height:var(--view-height,100dvh) }
   #back { display: block }
   .bubble { max-width: 90% }
 }
