@@ -157,7 +157,7 @@ Für beide Funktionen gelten die Schreib- und Verschlüsselungsprüfungen des Cl
 ## Lizenz & Disclaimer
 
 Der Quellcode steht unter der [GNU Affero General Public License v3.0](LICENSE).
-Der Liquid Glas Effekt basiert auf [Untis-Pro](https://github.com/nottw1st/Untis-Pro/tree/9ad2f27).
+Der Liquid Glas Effekt basiert auf [Liquid-Glas-Navigation](https://github.com/nottw1st/liquid-glass-navigation).
 Die Flaggen verwenden [Twemoji](https://github.com/twitter/twemoji) von Twitter, Inc. und weiteren Mitwirkenden ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). [Mozilla](https://github.com/mozilla/twemoji-colr) hat die Grafiken in eine Farbschrift umgewandelt und [TalkJS](https://github.com/talkjs/country-flag-emoji-polyfill) hat daraus die Flaggen-Schrift erstellt.
 Für Abhängigkeiten gelten deren jeweilige Lizenzen. Das ByCS-Logo und die daraus abgeleiteten App-Icons unterliegen den Rechten ihrer jeweiligen Rechteinhaber.
 Texte 100% Ai generated
